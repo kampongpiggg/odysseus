@@ -1290,6 +1290,40 @@ async def action_cookbook_serve(
     return f"Launched {repo_id} (session {sid})", True
 
 
+async def action_reindex_vault(owner: str, **kwargs) -> Tuple[str, bool]:
+    """Re-index the Obsidian vault into its dedicated Chroma collection.
+
+    Read-only over the vault. Reported as a (successful) skip when no vault path
+    is configured / it fails validation / ChromaDB is unreachable, so the paused
+    housekeeping default stays harmless on installs that don't use the feature.
+    """
+    try:
+        import asyncio
+        from services.vault.paths import get_vault_path, validate_vault_path
+        from services.vault.scanner import scan_vault
+        from services.vault.index import VaultIndex
+
+        vault_path = get_vault_path()
+        ok, reason = validate_vault_path(vault_path)
+        if not ok:
+            return f"Vault re-index skipped: {reason}", True
+
+        def _run():
+            notes = scan_vault(vault_path)
+            index = VaultIndex()
+            if not index.healthy:
+                return None, len(notes)
+            return index.reindex_all(notes), len(notes)
+
+        written, note_count = await asyncio.to_thread(_run)
+        if written is None:
+            return "Vault re-index skipped: vector index unavailable (ChromaDB not reachable)", True
+        return f"Vault re-indexed: {written} chunks from {note_count} notes", True
+    except Exception as e:
+        logger.error(f"reindex_vault action failed: {e}")
+        return str(e), False
+
+
 BUILTIN_ACTIONS = {
     "tidy_sessions": action_tidy_sessions,
     "tidy_documents": action_tidy_documents,
@@ -1305,6 +1339,7 @@ BUILTIN_ACTIONS = {
     "test_skills": action_test_skills,
     "audit_skills": action_audit_skills,
     "cookbook_serve": action_cookbook_serve,
+    "reindex_vault": action_reindex_vault,
     # ping_notes removed from the registry — runs only inside `_note_pings_loop`.
 }
 
@@ -1320,4 +1355,5 @@ BUILTIN_ACTION_INFO = {
     "run_script": "Run a script locally or on ODYSSEUS_SCRIPT_HOST",
     "test_skills": "Run the per-skill Test on every skill: agent run + LLM judge → records verdict on the skill (pass/needs_work/fail/inconclusive). Advisory only — never rewrites or demotes anything.",
     "audit_skills": "Audit unaudited skills after enough new skills are added: test, narrow metadata, self-edit/retry, optional teacher rewrite, tag duplicates/trivial skills, and publish/draft using the auto-approve threshold.",
+    "reindex_vault": "Re-index the configured Obsidian vault into its own vector collection (read-only over the vault) so Lorekeeper can study it. No-op until a vault path is set.",
 }
