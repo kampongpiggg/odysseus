@@ -1,7 +1,7 @@
 // static/js/planWindow.js
 //
 // Plan mode: show a proposed plan in a draggable, side-dockable window —
-// reusing the same modal + makeWindowDraggable framework the calendar, email,
+// reusing the same modal + makeWindowDraggable framework the calendar
 // and document panels use. Approving from here runs the plan with full tools.
 
 import uiModule from './ui.js';

@@ -37,7 +37,7 @@ DEFAULT_SETTINGS = {
     # Ordered fallback chain for the Vision model (image analysis, OCR, tagging).
     "vision_model_fallbacks": [],
     # Public base URL used to build clickable deep-links in outgoing alerts
-    # (e.g., urgency alert email). Example: "https://chat.example.com"
+    # (e.g., reminder notifications). Example: "https://chat.example.com"
     "app_public_url": "",
     "tts_enabled": True,
     "tts_provider": "disabled",
@@ -141,10 +141,9 @@ DEFAULT_SETTINGS = {
     # library can grow beyond this; cleanup/retirement is an explicit review flow.
     "skill_max_injected": 3,
     # Reminders
-    "reminder_channel": "browser",   # "browser" | "email" | "ntfy" | "webhook"
+    "reminder_channel": "browser",   # "browser" | "ntfy" | "webhook"
     "reminder_llm_synthesis": False,
     "reminder_ntfy_topic": "Reminders",
-    "reminder_email_to": "",
     # Generic outbound webhook channel: pick any saved Integration as the
     # target and supply a JSON payload template. Use {{title}} and {{message}}
     # as placeholders — they are JSON-escaped before substitution, so the
@@ -152,16 +151,6 @@ DEFAULT_SETTINGS = {
     # ntfy (JSON mode), or any service that accepts a POST with a JSON body.
     "reminder_webhook_integration_id": "",
     "reminder_webhook_payload_template": "",
-    # Email triage scanner rules. Running/paused state and schedule live in
-    # Tasks via the built-in `check_email_urgency` task.
-    "urgent_email_prompt": (
-        "Flag as urgent: explicit deadlines, time-sensitive requests, "
-        "work-blocking issues, messages from people I report to, or anything "
-        "where a delayed reply costs money/trust. Someone waiting outside, "
-        "at the door, locked out, or unable to get in is urgent now. "
-        "Newsletters, marketing, automated digests, and FYI-only updates are "
-        "NOT urgent."
-    ),
     # Keyboard shortcuts (action: key combination)
     "keybinds": {
         "search": "ctrl+k",

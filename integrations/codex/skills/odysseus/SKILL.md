@@ -1,6 +1,6 @@
 ---
 name: odysseus
-description: Use when the user asks Codex to read or write Odysseus data (todos, email, calendar, memory, documents) or to launch/monitor/stop a Cookbook model-serve task through the scoped Codex Agent API. Requires ODYSSEUS_URL and ODYSSEUS_API_TOKEN.
+description: Use when the user asks Codex to read or write Odysseus data (todos, calendar, memory, documents) or to launch/monitor/stop a Cookbook model-serve task through the scoped Codex Agent API. Requires ODYSSEUS_URL and ODYSSEUS_API_TOKEN.
 ---
 
 # Odysseus
@@ -18,7 +18,7 @@ If either value is missing, do not guess credentials. Tell the user to create a 
 
 ## When to use what
 
-- **Reminder ("remind me at 5pm to do X")** → TODO with `due_date`. The due_date IS the reminder — it fires a notification automatically via the user's configured channel (browser/email/ntfy). **Do NOT create a calendar event for a reminder.** Creating a calendar event named "Reminder" does NOT trigger a notification — it's just a time block on the calendar.
+- **Reminder ("remind me at 5pm to do X")** → TODO with `due_date`. The due_date IS the reminder — it fires a notification automatically via the user's configured channel (browser/ntfy). **Do NOT create a calendar event for a reminder.** Creating a calendar event named "Reminder" does NOT trigger a notification — it's just a time block on the calendar.
 - **Calendar event ("meeting at 3pm", "dentist Tuesday 10am")** → calendar event. Use for scheduled time blocks, meetings, appointments, recurring schedules. These show up on the calendar grid; reminders for them are configured separately in Odysseus settings.
 - **Note / freeform info ("note that the wifi password is ...")** → memory or todo without a due_date (depending on whether it's a fact about the user or an action item).
 - **Persistent fact / preference about the user** → memory.
@@ -31,8 +31,7 @@ If the user says "reminder" + a time, default to TODO with due_date. Only switch
 - Check `/api/codex/capabilities` before using a tool surface.
 - Treat `403` as an intentional Settings restriction. Do not work around it.
 - Do not use SSH, Docker, direct Python imports, SQLite queries, MCP internals, browser cookies, or local files to read/write Odysseus user data.
-- Do not call helpers like `do_manage_notes`, email MCP internals, or database sessions directly for user data, even if shell access exists.
-- Never send email directly unless the user explicitly asks to send and the token has a send-capable scope.
+- Do not call helpers like `do_manage_notes`, MCP internals, or database sessions directly for user data, even if shell access exists.
 - Keep actions scoped to the token owner.
 
 ## Todos
@@ -60,22 +59,6 @@ python3 integrations/codex/scripts/odysseus_api.py POST /api/codex/todos '{"acti
 
 The backend accepts both ISO timestamps and natural language like `"tomorrow 5pm"`, `"next Monday 9am"`, `"in 2 hours"`. It anchors to the user's timezone.
 
-## Email
-
-The Codex API supports scoped email reads:
-
-- `GET /api/codex/emails?folder=INBOX&limit=10&offset=0&filter=all`
-- `GET /api/codex/emails/{uid}?folder=INBOX`
-
-Use the bundled helper script when available:
-
-```bash
-python3 integrations/codex/scripts/odysseus_api.py emails list 5
-python3 integrations/codex/scripts/odysseus_api.py emails read UID
-```
-
-If `/api/codex/capabilities` does not show `email.read: true`, do not inspect email. Ask the user to enable Email read in the Codex Agent settings.
-
 ## Memory
 
 - `GET /api/codex/memory` — list memories for the token owner.
@@ -99,11 +82,6 @@ python3 integrations/codex/scripts/odysseus_api.py POST /api/codex/memory '{"tex
 - `GET /api/codex/documents/{doc_id}` — fetch one document.
 - `POST /api/codex/documents` — body `{"session_id": "...", "title": "...", "content": "...", "language": "markdown"}`. Requires `documents:write`.
 - `DELETE /api/codex/documents/{doc_id}` — delete a document. Requires `documents:write`.
-
-## Email draft + send
-
-- `POST /api/codex/emails/draft` — body matches `SendEmailRequest` (`to`, `cc`, `bcc`, `subject`, `body`, `body_html`, `attachments`, `account_id`, `in_reply_to`, `references`). Requires `email:draft` (or `email:send`).
-- `POST /api/codex/emails/send` — same body. Requires `email:send`. Never send without explicit user instruction.
 
 ## Cookbook serve (debug a failing model launch)
 

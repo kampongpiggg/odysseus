@@ -191,9 +191,13 @@ export-to-vault + auto-embed in drafts.
 **Decommission track** (interleaved, low risk first)
 - Early (Phase 0): remove the **email assistant** (routes/email, services, IMAP/SMTP
   models, AI triage, email MCP server) — no dependencies on the new features.
-- After serving is replaced (Phase 1–2): remove the **Cookbook** (cookbook_routes,
-  hwfit, download/serve lifecycle in `_lifespan`) once Qwen runs from a plain
-  llama-server `ModelEndpoint`.
+- **Cookbook stays until both flagship features are built and the style LoRA is
+  trained** (through Phase 4). Decision (2026-06-15): do not touch the Cookbook while
+  it's still the thing serving Qwen and (optionally) the VL captioner — removing it is
+  far easier once the features no longer depend on it. Only after Atelier is producing
+  trained-LoRA artwork do we replace serving with a plain llama-server `ModelEndpoint`
+  and then delete the **Cookbook** (cookbook_routes, hwfit, download/serve lifecycle in
+  `_lifespan`).
 - Each removal is its own PR: delete routes + services + frontend page + nav entry +
   tests; migrate/keep DB tables harmless (drop in a later migration).
 

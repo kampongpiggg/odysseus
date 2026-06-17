@@ -31,7 +31,6 @@ function _targetEl(target) {
 }
 
 const SPACE_CARD_SELECTOR = [
-  '#email-lib-modal .doclib-card',
   '#doclib-modal .doclib-card',
   '#doclib-modal .doclib-chat-row',
   '#memory-modal .doclib-card',
@@ -39,8 +38,6 @@ const SPACE_CARD_SELECTOR = [
   '#tasks-modal .task-log-row',
   '#research-overlay [data-job-id]',
   '#cookbook-modal .doclib-card',
-  '.email-reader-tab-modal .doclib-card',
-  '.email-window-modal .doclib-card',
 ].join(', ');
 
 const SPACE_BLOCKED_SELECTOR = [
@@ -51,9 +48,7 @@ const SPACE_BLOCKED_SELECTOR = [
   'select',
   '[contenteditable="true"]',
   '[contenteditable=""]',
-  '.recipient-chip',
   '.doclib-card-dropdown',
-  '.email-card-dropdown',
   '.task-log-row-actions',
   '.modal-header',
 ].join(', ');
@@ -115,14 +110,6 @@ function _closeHoveredWindow() {
   }
   if (!win) win = hoveredToggleWindow;
   if (!win || !document.contains(win)) return false;
-  const modalForWin = win.closest?.('.modal[id]');
-  if (modalForWin?.id === 'email-lib-modal') {
-    const closeBtn = document.getElementById('email-lib-close') || modalForWin.querySelector('.close-btn');
-    if (closeBtn) {
-      try { closeBtn.click(); return true; } catch {}
-    }
-    try { modalForWin.remove(); return true; } catch {}
-  }
   const id = _spaceWindowId(win);
   if (id && Modals.isRegistered(id)) {
     Modals.close(id);
@@ -902,11 +889,11 @@ if ('ontouchstart' in window) {
   // the page after the sheet slides away.
   function _closeFloatingDropdownsForSwipe() {
     document.querySelectorAll(
-      '.email-card-dropdown, .hwfit-cached-dropdown, .cookbook-saved-menu, .cookbook-dep-menu'
+      '.hwfit-cached-dropdown, .cookbook-saved-menu, .cookbook-dep-menu'
     ).forEach(d => {
       if (d._anchor) d._anchor.classList.remove('cookbook-menu-active', 'reader-more-active');
       // Registered menus tear down through their own dismiss (releasing the
-      // Escape-stack entry); unregistered ones (email/dep) just get removed.
+      // Escape-stack entry); unregistered ones (dep) just get removed.
       dismissOrRemove(d);
     });
   }
@@ -1006,8 +993,8 @@ if ('ontouchstart' in window) {
         _swipeTarget.style.willChange = 'transform';
         // A swipe is starting — close any floating menus/dropdowns so they
         // don't orphan over the page once the sheet slides away. Covers the
-        // email reader More menu, cookbook serve kebab + saved-configs, and
-        // anything else hanging off body via _anchor.
+        // cookbook serve kebab + saved-configs, and anything else hanging off
+        // body via _anchor.
         _closeFloatingDropdownsForSwipe();
       } else {
         return;
@@ -1056,9 +1043,9 @@ if ('ontouchstart' in window) {
         const modal = el.closest('.modal');
         if (modal) {
           modal.classList.add('hidden');
-          // Some modals (calendar, email library) toggle visibility via
-          // inline display style which would override .hidden — clear it
-          // so the modal is actually dismissed.
+          // Some modals (e.g. calendar) toggle visibility via inline display
+          // style which would override .hidden — clear it so the modal is
+          // actually dismissed.
           modal.style.display = '';
           document.querySelectorAll('#settings-menu-list .list-item.active').forEach(i => i.classList.remove('active'));
           // Notify modules so they can sync internal open-state flags
@@ -1268,7 +1255,7 @@ if (!window._odyEscExpandGuard) {
     }
     const settingsModal = document.getElementById('settings-modal');
     if (settingsModal && _isVisible(settingsModal)) {
-      const innerForm = settingsModal.querySelector('#unified-intg-form, #set-email-accounts-form');
+      const innerForm = settingsModal.querySelector('#unified-intg-form');
       if (innerForm && innerForm.style.display !== 'none' && innerForm.children.length > 0) {
         e.preventDefault();
         e.stopImmediatePropagation();
