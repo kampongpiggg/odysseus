@@ -140,6 +140,9 @@ DEFAULT_SETTINGS = {
     # Max relevant skills injected into the prompt for one request. The skills
     # library can grow beyond this; cleanup/retirement is an explicit review flow.
     "skill_max_injected": 3,
+    # Obsidian vault (D&D refactor / Lorekeeper). Filesystem path to the vault
+    # root; read-only except <vault>/_inbox/. Empty = feature dormant.
+    "vault_path": "",
     # Reminders
     "reminder_channel": "browser",   # "browser" | "ntfy" | "webhook"
     "reminder_llm_synthesis": False,

@@ -23,7 +23,9 @@ Two flagship capabilities:
 | Article LLM | Existing Qwen LLM already served via Cookbook (llama.cpp) |
 | Recap input | Pasted Homebrewery markdown (manual paste into odysseus UI) |
 | Vault access | Direct filesystem path to the Obsidian vault |
-| Article landing | Drafts folder inside the vault (e.g. `Wiki/_inbox/`); user merges in Obsidian |
+| Article landing | Drafts to `<vault>/_inbox/` (a folder **inside** the vault); user merges/moves in Obsidian |
+| Vault access | **Read-only on all existing content.** `_inbox/` is the *only* writable location — only ever create new draft files; never modify, overwrite, or delete anything else |
+| Link format | Match the vault: **relative-path-with-alias** (`[[../2. The World/People/X\|X]]`, `![[../../z_Attachments/Y.jpg]]`) |
 | Image model | SDXL + LoRA, fully local (8GB RTX 4060 Laptop constraint) |
 | Character identity | Character bible (structured appearance records) + one painterly style LoRA |
 | Scope cuts | **Email assistant and Cookbook are dropped entirely** (not just demoted) |
@@ -206,6 +208,10 @@ export-to-vault + auto-embed in drafts.
 - ComfyUI vs pure-diffusers in-process serving (ComfyUI favored: LoRA stacking, no
   VRAM contention management to write ourselves — but it's another process to manage).
 - Whether the Qwen chat model doubles as captioner (needs a VL variant in Cookbook).
-- Spoiler policy for wiki articles (player-visible wiki vs DM wiki) — affects
-  Lorekeeper's system prompt.
-- Vault git-backing recommended before first automated writes.
+- Spoiler policy: **resolved by folder structure** — `0. DM Centre` / `0. Prep` are DM-only
+  (may be read for context, but never surfaced into player-facing drafts); `1. The Party` +
+  `2. The World` are player-facing. Scopes Lorekeeper's retrieval + system prompt.
+- Vault backup: **moot under read-only access** — Odysseus never edits existing vault files,
+  so there is nothing to undo; working files are covered by OneDrive version history. The
+  Digital Garden repo (`kampongpiggg/dnd-wiki-victoria`, Eleventy → Vercel) is a one-way
+  publish mirror of the ~68 `dg-publish` notes, **not** a vault backup.
