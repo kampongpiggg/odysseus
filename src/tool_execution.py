@@ -1177,8 +1177,8 @@ async def execute_tool_block(
                         "{\"name\": \"...\"}\n"
                         "```\n"
                         "or\n"
-                        "```send_email\n"
-                        "{\"to\": \"...\", \"subject\": \"...\", \"body\": \"...\"}\n"
+                        "```manage_notes\n"
+                        "{\"action\": \"add\", \"title\": \"...\"}\n"
                         "```"
                     ),
                     "exit_code": 1,

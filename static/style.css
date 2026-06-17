@@ -759,7 +759,7 @@ body.bg-pattern-sparkles {
     .rail-minimized { position: relative; }
     .rail-minimized::after {
       content: ''; position: absolute;
-      /* Default for inline spans like #email-section-title — sit just to the
+      /* Default for inline spans — sit just to the
          right of the element so it never overlaps the icon. */
       top: 50%; right: -10px; transform: translateY(-50%);
       width: 6px; height: 6px; border-radius: 50%;
@@ -789,9 +789,8 @@ body.bg-pattern-sparkles {
     .list-item.rail-minimized.cookbook-notif-active::after { display: none; }
     @media (max-width: 768px) {
       /* On mobile the list-items are taller (touch-sized), so the tabbed-down
-         pulsing dot reads a hair low and right. Email uses its own dot and is
-         already aligned — only the tool list-item dots need the nudge:
-         4px left (right 8 → 12) and 2px up. */
+         pulsing dot reads a hair low and right. Only the tool list-item dots
+         need the nudge: 4px left (right 8 → 12) and 2px up. */
       .list-item.rail-minimized::after {
         right: 13px;
         transform: translateY(calc(-50% - 2px));
@@ -1025,51 +1024,6 @@ body.bg-pattern-sparkles {
       100% { transform: rotate(900deg) scale(2.2); opacity: 0; }
     }
 
-    /* Email chip badges:
-       - email-lib-modal chip: "1" badge when an email is expanded
-         inside (JS sets data-has-expanded).
-       - email-reader-* chips: auto-numbered 1, 2, 3 … via CSS counter,
-         so multiple opened-email windows are visually distinguishable. */
-    .minimized-dock-chip[data-modal-id="email-lib-modal"],
-    .minimized-dock-chip[data-modal-id^="email-reader-"] {
-      position: relative;
-    }
-    .minimized-dock-chip[data-modal-id^="email-reader-"][data-tab-num]::after {
-      content: attr(data-tab-num);
-      position: absolute;
-      top: -4px;
-      right: -4px;
-      min-width: 16px;
-      height: 16px;
-      padding: 0 4px;
-      background: var(--accent, var(--red));
-      color: #fff;
-      font-size: 9px;
-      font-weight: 700;
-      line-height: 16px;
-      text-align: center;
-      border-radius: 8px;
-      box-shadow: 0 0 0 2px var(--bg);
-      pointer-events: none;
-    }
-    .minimized-dock-chip[data-modal-id="email-lib-modal"][data-email-unread-label]::after {
-      content: attr(data-email-unread-label);
-      position: absolute;
-      top: -6px;
-      right: 10px;
-      height: 16px;
-      padding: 0 6px;
-      background: var(--accent, var(--red));
-      color: #fff;
-      font-size: 9px;
-      font-weight: 700;
-      line-height: 16px;
-      white-space: nowrap;
-      border-radius: 8px;
-      box-shadow: 0 0 0 2px var(--bg);
-      pointer-events: none;
-    }
-
     .minimized-dock-x {
       display: inline-flex; align-items: center; justify-content: center;
       width: 16px; height: 16px; border-radius: 50%;
@@ -1166,44 +1120,20 @@ body.bg-pattern-sparkles {
       color: var(--accent, var(--red));
     }
     /* Shared notification dot for sidebar section titles. Single source of
-       truth so chats / email / assistant / future-section dots all sit at
+       truth so chats / assistant / future-section dots all sit at
        the same offset from their label. */
     .sidebar-notif-dot {
       display: inline-block;
       width: 6px;
       height: 6px;
-      /* Push to the right edge of the flex section-title so chats / email
-         / assistant dots all line up vertically in the same column
+      /* Push to the right edge of the flex section-title so chats / assistant
+         dots all line up vertically in the same column
          instead of trailing right after each (differently-sized) label. */
       margin-left: auto;
       border-radius: 50%;
       background: var(--accent, var(--red));
       flex-shrink: 0;
       vertical-align: middle;
-    }
-    /* The email notification gets a soft breathing glow so new-mail catches
-       the eye without being shouty. Vertical alignment stays with the
-       inherited .sidebar-notif-dot rule so it lines up with chats/assistant. */
-    #email-unread-dot.sidebar-notif-dot {
-      animation: email-notif-breathe 2.2s ease-in-out infinite;
-      /* Nudge in from the far-right edge so it doesn't crowd the corner. */
-      margin-right: 4px;
-      /* Tiny vertical nudge to center with the email label. */
-      position: relative;
-      top: 0.1px;
-    }
-    @keyframes email-notif-breathe {
-      0%, 100% {
-        box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, var(--red)) 60%, transparent);
-        opacity: 0.85;
-      }
-      50% {
-        box-shadow: 0 0 6px 2px color-mix(in srgb, var(--accent, var(--red)) 55%, transparent);
-        opacity: 1;
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      #email-unread-dot.sidebar-notif-dot { animation: none; }
     }
     @media (max-width: 768px) {
       /* Nudge the sidebar notification dot up 1px on mobile so it lines
@@ -1642,11 +1572,11 @@ body.bg-pattern-sparkles {
       padding: 0 8px;
       font-size: 9px;
     }
-    /* Inline "+" action on a tool/section row (Library → new document,
-       Email → compose). Sizing forced + min-* zeroed so the mobile
+    /* Inline "+" action on a tool/section row (Library → new document).
+       Sizing forced + min-* zeroed so the mobile
        touch-target rule (44px) can't inflate it. Selector intentionally
        NOT scoped to `.list-item` so the same class also styles buttons
-       sitting in `.section-header-flex` (e.g. #email-compose-btn). */
+       sitting in `.section-header-flex`. */
     .list-item-plus-btn {
       all: unset;
       box-sizing: border-box;
@@ -4367,7 +4297,7 @@ body.bg-pattern-sparkles {
         height: 28px;
         font-size: 14px;
       }
-      /* Document/email/gallery/research library — full-height bottom-sheet
+      /* Document/gallery/research library — full-height bottom-sheet
          on mobile. Keep the rounded top corners + border-top so they match
          the cookbook/calendar/compare look instead of looking like raw
          full-bleed panels. */
@@ -4389,12 +4319,6 @@ body.bg-pattern-sparkles {
         padding: 6px !important;
         padding-bottom: env(safe-area-inset-bottom, 6px) !important;
         margin: 0 !important;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-      }
-      #email-lib-modal .doclib-grid {
-        max-height: none;
-        flex: 1;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
       }
@@ -4438,7 +4362,6 @@ body.bg-pattern-sparkles {
       /* Squeeze a little more height for the preview content by tightening
          the spacing inside an expanded doc card on mobile. */
       #doclib-modal .doclib-card.doclib-card-expanded,
-      #email-lib-modal .doclib-card.doclib-card-expanded,
       #memory-modal .doclib-card.doclib-card-expanded {
         gap: 2px !important;
         padding: 4px 6px !important;
@@ -4504,13 +4427,12 @@ body.bg-pattern-sparkles {
         flex: 1 1 auto !important;
         min-height: 0 !important;
       }
-      /* Flatten the expanded doc/email card on mobile — drop the inner
+      /* Flatten the expanded doc card on mobile — drop the inner
          border + background so it doesn't read as a "subwindow" inside the
          modal (the chat preview doesn't have that nested-card look). The
-         body prefix beats the desktop email rule later in the file that
+         body prefix beats the desktop rule later in the file that
          paints a 2px accent border + box-shadow with !important. */
       body #doclib-modal .doclib-card.doclib-card-expanded,
-      body #email-lib-modal .doclib-card.doclib-card-expanded,
       body #memory-modal .doclib-card.doclib-card-expanded {
         background: transparent !important;
         border: none !important;
@@ -4522,7 +4444,6 @@ body.bg-pattern-sparkles {
          bar pins to the bottom with extra bottom padding so it floats
          above the iOS safe-area / home-indicator strip. */
       #doclib-modal .doclib-card.doclib-card-expanded .doclib-card-preview,
-      #email-lib-modal .doclib-card.doclib-card-expanded .doclib-card-preview,
       #memory-modal .doclib-card.doclib-card-expanded .doclib-card-preview {
         padding: 4px 6px 20px !important;
         flex: 1 1 auto !important;
@@ -4548,8 +4469,6 @@ body.bg-pattern-sparkles {
       }
       #doclib-modal .doclib-card.doclib-card-expanded .doclib-card-preview pre,
       #doclib-modal .doclib-card.doclib-card-expanded .doclib-card-preview .doclib-card-pdf-frame,
-      #email-lib-modal .doclib-card.doclib-card-expanded .doclib-card-preview pre,
-      #email-lib-modal .doclib-card.doclib-card-expanded .doclib-card-preview .email-reader-body,
       #memory-modal .doclib-card.doclib-card-expanded .doclib-card-preview pre,
       #memory-modal .doclib-card.doclib-card-expanded .doclib-card-preview .skill-md-editor {
         flex: 1 1 auto !important;
@@ -4574,8 +4493,6 @@ body.bg-pattern-sparkles {
       }
       #doclib-modal .doclib-card.doclib-card-expanded .doclib-card-preview pre code,
       #doclib-modal .doclib-card.doclib-card-expanded .doclib-card-preview code.hljs,
-      #email-lib-modal .doclib-card.doclib-card-expanded .doclib-card-preview pre code,
-      #email-lib-modal .doclib-card.doclib-card-expanded .doclib-card-preview code.hljs,
       #memory-modal .doclib-card.doclib-card-expanded .doclib-card-preview pre code {
         background: transparent !important;
         border: none !important;
@@ -4583,190 +4500,10 @@ body.bg-pattern-sparkles {
         box-shadow: none !important;
       }
       #doclib-modal .doclib-card.doclib-card-expanded .doclib-card-expanded-actions,
-      #email-lib-modal .doclib-card.doclib-card-expanded .doclib-card-expanded-actions,
       #memory-modal .doclib-card.doclib-card-expanded .doclib-card-expanded-actions {
         padding: 6px 4px 0 !important;
         margin-top: 4px !important;
         flex-shrink: 0 !important;
-      }
-      /* Email reader on mobile inherits the library modal's horizontal
-         padding (the .doclib-modal-content default — 6px). No extra
-         overrides for the modal-content / modal-body / admin-card / grid
-         chain; we just clean up the inner email reader header/body
-         padding so the From / To lines align with the email subject. */
-      #email-lib-modal .doclib-card.doclib-card-expanded .doclib-card-preview .email-reader-header,
-      #email-lib-modal .doclib-card.doclib-card-expanded .doclib-card-preview .email-reader-atts,
-      #email-lib-modal .doclib-card.doclib-card-expanded .doclib-card-preview .email-reader-body {
-        padding-left: 6px !important;
-        padding-right: 6px !important;
-      }
-      /* Mobile email-reader header: meta on the left, actions on the right
-         (two stacked rows). The two .email-reader-actions-row siblings
-         render as their own flex-row strips so primary (reply/reply-all/
-         forward) sits above secondary (AI/summary/more), instead of
-         flattening into one line that collided with the recipient chips. */
-      #email-lib-modal .email-reader-header,
-      .email-reader-tab-modal .email-reader-header,
-      .email-window-modal .email-reader-header {
-        padding: 8px 8px !important;
-        gap: 6px !important;
-        flex-direction: row !important;
-        align-items: flex-start !important;
-      }
-      #email-lib-modal .email-reader-actions,
-      .email-reader-tab-modal .email-reader-actions,
-      .email-window-modal .email-reader-actions {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: flex-end !important;
-        gap: 4px !important;
-        margin-left: auto !important;
-        flex-shrink: 0 !important;
-        position: relative !important;
-        top: -3px !important; /* lift the reply/forward/etc. action buttons up on mobile */
-      }
-      #email-lib-modal .email-reader-actions-row,
-      .email-reader-tab-modal .email-reader-actions-row,
-      .email-window-modal .email-reader-actions-row {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        align-items: center !important;
-        justify-content: flex-end !important;
-        gap: 4px !important;
-      }
-      #email-lib-modal .email-reader-actions .memory-toolbar-btn.reader-icon-btn,
-      .email-reader-tab-modal .email-reader-actions .memory-toolbar-btn.reader-icon-btn,
-      .email-window-modal .email-reader-actions .memory-toolbar-btn.reader-icon-btn {
-        width: 44px !important;
-        height: 44px !important;
-        flex: 0 0 auto !important;
-        display: inline-flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 3px !important;
-        padding: 4px 2px !important;
-      }
-      #email-lib-modal .email-reader-actions .memory-toolbar-btn.reader-icon-btn svg,
-      .email-reader-tab-modal .email-reader-actions .memory-toolbar-btn.reader-icon-btn svg,
-      .email-window-modal .email-reader-actions .memory-toolbar-btn.reader-icon-btn svg {
-        width: 16px !important;
-        height: 16px !important;
-      }
-      /* Gallery-style label under each button — only on mobile. The
-         global rule below the @media block hides them on desktop. */
-      #email-lib-modal .reader-btn-label,
-      .email-reader-tab-modal .reader-btn-label,
-      .email-window-modal .reader-btn-label {
-        display: inline-block !important;
-        font-size: 8.5px !important;
-        font-weight: 500 !important;
-        line-height: 1 !important;
-        letter-spacing: 0.02em !important;
-        opacity: 0.75 !important;
-        white-space: nowrap !important;
-      }
-      /* List-view cards keep the framed look from their own .doclib-card /
-         .memory-item base styles — no extra grid padding here, so the
-         spacing matches the documents/library tab exactly. */
-      /* Tighten the top of the email sheet — modal header + description +
-         account row + toolbar were stacking with full desktop spacing and
-         pushed the email subjects way down. */
-      #email-lib-modal .modal-header {
-        padding: 4px 8px !important;
-        min-height: 0 !important;
-      }
-      #email-lib-modal .modal-header h4 {
-        /* Match the other tool headers (base .modal-header h4 = 1rem); was
-           13px, which read noticeably smaller than Calendar/Tasks/etc. */
-        font-size: 1rem !important;
-        line-height: 1.2 !important;
-      }
-      #email-lib-modal .modal-body {
-        gap: 4px !important;
-      }
-      #email-lib-modal .admin-card {
-        gap: 4px !important;
-      }
-      #email-lib-modal .admin-card > .doclib-desc {
-        display: none !important;
-      }
-      /* When an email is expanded the list-mode toolbar siblings are
-         already hidden by the existing :has rule. Hide the modal-header
-         entirely AND zero out the modal-content top padding so the email
-         reader claims the full sheet height. The swipe-down gesture (and
-         the dock chip) still dismiss the modal. */
-      #email-lib-modal:has(.doclib-card-expanded) .modal-header,
-      #email-lib-modal.email-reading .modal-header {
-        display: none !important;
-      }
-      #email-lib-modal:has(.doclib-card-expanded) .doclib-modal-content,
-      #email-lib-modal.email-reading .doclib-modal-content {
-        padding-top: 0 !important;
-      }
-      #email-lib-modal:has(.doclib-card-expanded) .modal-body,
-      #email-lib-modal.email-reading .modal-body {
-        gap: 0 !important;
-      }
-      /* Flatten the From / To bar so it doesn't read as a cut-off framed
-         strip with a hard background change. Remove the background, drop
-         the border-bottom to a faint divider, and let it blend with the
-         sheet. */
-      #email-lib-modal .email-reader-header {
-        background: transparent !important;
-        border-bottom: 1px solid color-mix(in srgb, var(--border) 40%, transparent) !important;
-      }
-      #email-lib-modal .email-card-nav-btn {
-        padding: 6px 10px !important;
-        min-width: 40px !important;
-        height: 38px !important;
-      }
-      #email-lib-modal .email-card-nav-btn svg {
-        width: 18px !important;
-        height: 18px !important;
-      }
-      /* Nudge the prev/next arrow cluster ~4px to the right so it sits
-         comfortably out at the edge instead of crowding the subject text. */
-      #email-lib-modal .email-card-nav-arrows {
-        transform: translateX(4px);
-      }
-      /* Done check — extend the actual TAP area via padding + negative
-         margin (a transparent ::before doesn't change the parent's hit
-         box). Layout stays the same height as library cards because the
-         margin cancels the padding visually, but the clickable region is
-         ~37px square. */
-      #email-lib-modal .email-card-done {
-        position: relative !important;
-        z-index: 5 !important;
-        pointer-events: auto !important;
-        touch-action: manipulation !important;
-        padding: 12px !important;
-        margin: -12px !important;
-      }
-      #email-lib-modal .email-card-done svg {
-        width: 13px !important;
-        height: 13px !important;
-      }
-      /* Make sure no overlay or pseudo intercepts the tap. */
-      #email-lib-modal .email-card-done * { pointer-events: none; }
-      /* Tighten the From / To meta bar and the email body — they had
-         desktop padding (10–14px) that wasted real estate on phones. */
-      #email-lib-modal .email-reader-header {
-        padding: 6px 4px !important;
-        gap: 4px !important;
-      }
-      #email-lib-modal .email-reader-meta {
-        font-size: 11px !important;
-      }
-      #email-lib-modal .email-reader-meta-row strong {
-        min-width: 28px !important;
-      }
-      #email-lib-modal .email-reader-atts {
-        padding: 6px 4px !important;
-      }
-      #email-lib-modal .email-reader-body {
-        padding: 8px 4px !important;
       }
       /* Make sure the grid claims the full admin-card height when a doc
          is expanded — the existing rule sets flex:1, but on mobile we also
@@ -4916,8 +4653,7 @@ body.bg-pattern-sparkles {
       #compare-model-overlay,
       #research-overlay,
       #theme-modal,
-      #settings-modal,
-      #email-lib-modal {
+      #settings-modal {
         left: calc(var(--icon-rail-w, 48px) + var(--sidebar-w, 0px));
         width: calc(100% - (var(--icon-rail-w, 48px) + var(--sidebar-w, 0px)));
         box-sizing: border-box;
@@ -6545,17 +6281,14 @@ pre { background: var(--code-bg, var(--hl-bg, #282c34)) !important; }
       }
       /* Tool modals fill the full mobile viewport — top edge to bottom —
          instead of stopping at the 85dvh sheet height and leaving a gap.
-         Email's content carries both `modal-content` + `doclib-modal-content`,
-         so the generic 85dvh rule above (later in source, equal specificity)
-         was capping it; the ID-scoped selectors here win on specificity and
-         bring every tool (cookbook / tasks / memory / settings / email /
+         The ID-scoped selectors here win on specificity and
+         bring every tool (cookbook / tasks / memory / settings /
          library) to the same top edge. */
       #cookbook-modal .modal-content,
       #tasks-modal .modal-content,
       #calendar-modal .modal-content,
       #memory-modal .memory-modal-content,
       #settings-modal .settings-modal-content,
-      #email-lib-modal .modal-content,
       #doclib-modal .doclib-modal-content {
         max-height: 100vh !important;
         max-height: 100dvh !important;
@@ -6603,7 +6336,6 @@ pre { background: var(--code-bg, var(--hl-bg, #282c34)) !important; }
          them; padding-top reset is in the per-modal rules below. */
       #cookbook-modal .modal-content,
       #calendar-modal .modal-content,
-      #email-lib-modal .modal-content,
       #doclib-modal .modal-content,
       #gallery-modal .modal-content,
       #tasks-modal .modal-content {
@@ -6620,7 +6352,6 @@ pre { background: var(--code-bg, var(--hl-bg, #282c34)) !important; }
       /* Anchor those modals to the top so the full height is usable */
       #cookbook-modal,
       #calendar-modal,
-      #email-lib-modal,
       #doclib-modal,
       #gallery-modal,
       #tasks-modal {
@@ -6671,7 +6402,7 @@ pre { background: var(--code-bg, var(--hl-bg, #282c34)) !important; }
         min-height: 0 !important;
       }
       /* The skills modal carries an extra toolbar row (search/sort/select +
-         bulk bar) the doc/email libraries don't, so the shared 82dvh preview
+         bulk bar) the doc library doesn't, so the shared 82dvh preview
          min-height overflowed here and pushed the expanded footer (Delete /
          Edit / Run) off the bottom of the screen. Let flexbox size it from
          the resolved card height instead, so the footer always pins inside
@@ -10326,7 +10057,6 @@ textarea.memory-add-input {
 #doclib-chats-bulk #doclib-chats-bulk-archive,
 #doclib-bulk-bar #doclib-bulk-archive,
 #doclib-arc-bulk #doclib-arc-bulk-restore,
-#email-lib-bulk #email-lib-bulk-actions,
 #tasks-bulk-bar #tasks-bulk-delete,
 #serve-bulk-bar #serve-bulk-delete,
 #gallery-bulk-bar #gallery-bulk-actions,
@@ -10347,31 +10077,12 @@ textarea.memory-add-input {
 #doclib-chats-bulk,
 #doclib-bulk-bar,
 #doclib-arc-bulk,
-#email-lib-bulk,
 #tasks-bulk-bar,
 #serve-bulk-bar,
 #gallery-bulk-bar,
 #gallery-editor-drafts-bulk,
 #memory-modal .memory-bulk-bar {
   padding-right: 18px;
-}
-#email-lib-bulk-delete.email-bulk-loading {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  opacity: 0.9;
-  cursor: wait;
-}
-#email-lib-bulk-delete.email-bulk-loading .email-bulk-whirlpool {
-  width: 12px;
-  height: 12px;
-  margin: 0;
-  position: relative;
-  top: -1px;
-}
-#email-lib-bulk-delete.email-bulk-loading .email-bulk-loading-label {
-  position: relative;
-  top: 0;
 }
 /* Drafts bulk bar defaults to justify-content:flex-end (whole row hugs the
    right). Reset it so All + count sit on the left and only the action button
@@ -10814,9 +10525,6 @@ textarea.memory-add-input {
   /* Nudge the ••• menu button up on mobile so it visually aligns with the
      title row rather than sitting a hair below it. */
   .memory-item-actions .memory-item-btn { transform: translateY(-3px); }
-  /* Email rows sit on a slightly different baseline (extra meta row /
-     nav-arrows cluster), so pull the menu button back down 1px. */
-  #email-lib-modal .memory-item-actions .memory-item-btn { transform: translateY(-2px); }
   /* Base rule above hides .memory-item-actions until hover. Mobile has no
      hover → the ⋮ button in cookbook serve / library cards was invisible
      and effectively unclickable. Force-show on mobile. */
@@ -11499,7 +11207,7 @@ textarea.memory-add-input {
   transition: opacity 0.12s;
 }
 .doc-tab-close:hover { opacity: 1; }
-/* Mobile-only footer (Close + Copy); hidden on desktop and in email mode. */
+/* Mobile-only footer (Close + Copy); hidden on desktop. */
 .doc-mobile-footer { display: none; }
 .doc-tab-new {
   background: none;
@@ -11923,7 +11631,7 @@ textarea.memory-add-input {
   .md-view-toggle .md-view-opt.active { animation: none; }
 }
 
-/* Mobile: the doc/email footer controls (format toggle, export button, export
+/* Mobile: the doc footer controls (format toggle, export button, export
    menu) were slimmer than the Send button, so the row looked ragged. Bump them
    to match the Send button height (and give the export/overflow menu bigger,
    touch-friendly rows). */
@@ -11931,29 +11639,22 @@ textarea.memory-add-input {
   .md-view-toggle { height: 28px; }
   .md-view-toggle .md-view-opt { width: 38px; }
   .doc-action-icon-btn { padding: 6px; }
-  .email-send-btn { height: 28px; }
   /* The type/language picker was the slim one stuck at 22px — match it to the
      rest of the row. */
   .doc-language-select { height: 28px; font-size: 13px; padding: 2px 22px 2px 10px; }
   .doc-overflow-item { font-size: 13px; padding: 9px 14px; }
   .doc-overflow-item .overflow-icon svg,
   .doc-overflow-item svg { width: 16px; height: 16px; }
-  .email-more-menu .dropdown-item-compact { padding: 9px 12px; font-size: 13px; }
 
   /* The doc footer is tight once the run/preview toggle joins it, so on mobile
      go icon-only for Close, Undo & Copy (their icons are clear).
      font-size:0 drops the text node next to the SVG (the SVG has fixed w/h, so
      it's unaffected). Slightly narrower type picker buys a little more room. */
   #doc-actions-footer #doc-undo-btn span,
-  #doc-actions-footer #doc-footer-close-btn span,
-  #doc-email-actions #doc-email-discard-btn span { display: none; }
+  #doc-actions-footer #doc-footer-close-btn span { display: none; }
   #doc-actions-footer #doc-undo-btn,
-  #doc-actions-footer #doc-footer-close-btn,
-  #doc-email-actions #doc-email-discard-btn { gap: 0; padding: 0 9px; }
+  #doc-actions-footer #doc-footer-close-btn { gap: 0; padding: 0 9px; }
   #doc-actions-footer #doc-footer-copy-btn { gap: 0; padding: 0 13px; font-size: 0; }
-  /* In reply mode the button carries a "Reply" label that should stay visible
-     (the icon-only treatment above is only for the plain Copy action). */
-  #doc-actions-footer #doc-footer-copy-btn[data-mode="reply"] { gap: 5px; padding: 0 13px; font-size: 12px; }
   #doc-actions-footer #doc-language-select { width: 80px; }
 }
 
@@ -12010,7 +11711,7 @@ textarea.memory-add-input {
 .doc-md-toolbar button:active {
   opacity: 0.6;
 }
-/* Active formatting state — set by the email WYSIWYG sync. Mirrors the
+/* Active formatting state — set by the WYSIWYG sync. Mirrors the
    selection's current marks (B/I/S, heading level, list) so the toolbar
    acts as an indicator, not just a launcher. */
 .doc-md-toolbar button.is-active {
@@ -12347,7 +12048,7 @@ mark.doc-find-mark.current {
 }
 
 /* Find-match overlay rects — drawn on top of the textarea, work in
-   every doc mode (markdown, email, plain) regardless of whether the
+   every doc mode (markdown, plain) regardless of whether the
    syntax-highlight overlay is shown. Translucent band so the underlying
    text stays readable; current match gets a brighter solid band. */
 .doc-find-rect {
@@ -12406,8 +12107,6 @@ mark.doc-find-mark.current {
 .doc-font-l .doc-editor-textarea,
 .doc-font-l .doc-editor-highlight,
 .doc-font-l .doc-line-numbers { font-size: 15px !important; }
-.doc-email-richbody.doc-font-m { font-size: 15px !important; }
-.doc-email-richbody.doc-font-l { font-size: 17px !important; }
 /* Markdown base text should match chat text color, not code color */
 .doc-editor-highlight .language-markdown {
   color: var(--fg) !important;
@@ -13175,16 +12874,6 @@ mark.doc-find-mark.current {
   body.doc-view .chat-container {
     display: none;
   }
-  /* Doc + email windows alternate: whichever was opened last is in front.
-     Default (a doc was opened last) → email windows sit BELOW the full-screen
-     doc pane (170) so the draft is on top. When the user re-opens an email
-     window (body.email-front, set by openEmailLibrary / reader open+restore) →
-     the email windows jump ABOVE the doc. Covers the email library AND any open
-     reader window (email-reader-<uid>); both are .modal at z-250 by default. */
-  body.doc-view #email-lib-modal,
-  body.doc-view .modal[id^="email-reader-"] { z-index: 150 !important; }
-  body.doc-view.email-front #email-lib-modal,
-  body.doc-view.email-front .modal[id^="email-reader-"] { z-index: 300 !important; }
   /* Hide new-session button and hamburger when doc editor is open on mobile */
   body.doc-view .mobile-new-chat-btn,
   /* Hide the global hamburger while Compare Mode is active — the compare
@@ -14379,16 +14068,9 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
 .doclib-modal-content .modal-header h4 {
   font-size: 1rem;
 }
-/* The "open in new tab" email modal inherited the 1rem doclib header, which
-   read way bigger than the email subject in the regular (inline) reader. Pin
-   it smaller so the two views are consistent. */
-.email-reader-tab-modal .modal-header h4 {
-  font-size: 13px;
-  font-weight: 600;
-}
 /* Match the sticky modal-header to the doclib modal-content body color
    (var(--bg)) instead of the global var(--panel) default — otherwise the
-   header reads as a darker stripe above the email list. */
+   header reads as a darker stripe above the list. */
 .doclib-modal-content > .modal-header {
   background: var(--bg);
 }
@@ -14494,8 +14176,8 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
   position: relative;
 }
 
-/* Gallery grid domino-in cascade on open — same recipe as the document/email
-   libraries. Applied to #gallery-grid in gallery.js on the first render after
+/* Gallery grid domino-in cascade on open — same recipe as the document
+   library. Applied to #gallery-grid in gallery.js on the first render after
    each open, removed after the longest delay so re-renders feel instant. */
 .gallery-just-opened > .gallery-card {
   animation: section-domino-in 0.36s cubic-bezier(0.22, 1.61, 0.36, 1) backwards;
@@ -14550,7 +14232,7 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
 .tasks-just-opened > :nth-child(20) { animation-delay: 0.40s; }
 .tasks-just-opened > :nth-child(n+21) { animation-delay: 0.42s; }
 
-/* Document library cascade — same recipe as email library, applied per-tab
+/* Document library cascade — applied per-tab
    the first time content loads (chats / archive / research / documents).
    Module-level Set in documentLibrary.js prevents re-firing on tab swaps
    or filter/sort re-renders within the same page session. */
@@ -14580,168 +14262,13 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
 .doclib-just-opened > :nth-child(20) { animation-delay: 0.40s; }
 .doclib-just-opened > :nth-child(n+21) { animation-delay: 0.42s; }
 
-/* Domino cascade on first open of the email library — mirrors the sidebar
-   .section-just-expanded recipe so list items spring in staggered. Class
-   is applied to #email-lib-grid in emailLibrary.js on the first render
-   only, then removed after the longest delay so re-renders feel instant. */
-.email-lib-just-opened .doclib-card {
-  animation: section-domino-in 0.36s cubic-bezier(0.22, 1.61, 0.36, 1) backwards;
-}
-.email-lib-just-opened .doclib-card:nth-child(1)  { animation-delay: 0.02s; }
-.email-lib-just-opened .doclib-card:nth-child(2)  { animation-delay: 0.04s; }
-.email-lib-just-opened .doclib-card:nth-child(3)  { animation-delay: 0.06s; }
-.email-lib-just-opened .doclib-card:nth-child(4)  { animation-delay: 0.08s; }
-.email-lib-just-opened .doclib-card:nth-child(5)  { animation-delay: 0.10s; }
-.email-lib-just-opened .doclib-card:nth-child(6)  { animation-delay: 0.12s; }
-.email-lib-just-opened .doclib-card:nth-child(7)  { animation-delay: 0.14s; }
-.email-lib-just-opened .doclib-card:nth-child(8)  { animation-delay: 0.16s; }
-.email-lib-just-opened .doclib-card:nth-child(9)  { animation-delay: 0.18s; }
-.email-lib-just-opened .doclib-card:nth-child(10) { animation-delay: 0.20s; }
-.email-lib-just-opened .doclib-card:nth-child(11) { animation-delay: 0.22s; }
-.email-lib-just-opened .doclib-card:nth-child(12) { animation-delay: 0.24s; }
-.email-lib-just-opened .doclib-card:nth-child(13) { animation-delay: 0.26s; }
-.email-lib-just-opened .doclib-card:nth-child(14) { animation-delay: 0.28s; }
-.email-lib-just-opened .doclib-card:nth-child(15) { animation-delay: 0.30s; }
-.email-lib-just-opened .doclib-card:nth-child(16) { animation-delay: 0.32s; }
-.email-lib-just-opened .doclib-card:nth-child(17) { animation-delay: 0.34s; }
-.email-lib-just-opened .doclib-card:nth-child(18) { animation-delay: 0.36s; }
-.email-lib-just-opened .doclib-card:nth-child(19) { animation-delay: 0.38s; }
-.email-lib-just-opened .doclib-card:nth-child(20) { animation-delay: 0.40s; }
-/* Cap the cascade at 20 — beyond that they animate together so opening a
-   long inbox doesn't take forever to settle. */
-.email-lib-just-opened .doclib-card:nth-child(n+21) { animation-delay: 0.42s; }
-
-/* Inside the email library modal, the grid needs to grow with the modal —
-   but `flex: 1 1 0` collapses to 0 when the parent isn't height-constrained
-   (which is the non-fullscreen default). Use `auto` basis + a sensible
-   `min-height` floor so it shows ~400px naturally and absorbs more when
-   the modal is resized / fullscreened. */
-#email-lib-modal .doclib-grid {
-  max-height: none;
-  height: auto;
-  flex: 1 1 auto;
-  min-height: 400px;
-}
-
-/* ── Mobile compose FAB (email) ──
-   Replaces the top-right "New" button on phones with a round mail-icon button
-   bottom-right that collapses to a circle while the list scrolls and springs
-   back out to "New" when scrolling stops. Desktop is unchanged. */
-.email-lib-fab { display: none; }
-@media (max-width: 768px) {
-  /* The absolute FAB anchors to the email panel card. */
-  #email-lib-modal .admin-card { position: relative; }
-  /* Hide the toolbar "New" button — the FAB is the mobile entry point. */
-  #email-lib-compose-btn { display: none; }
-
-  #email-lib-modal .email-lib-fab {
-    --fab-size: 56px;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    /* Hidden until the email list has rendered; JS adds .fab-revealed to pop
-       it in (scale-from-center). Avoids the button flashing at the top and
-       sliding down before _positionFab() places it. */
-    transform: scale(0);
-    opacity: 0;
-    transform-origin: center center;
-    position: absolute;
-    right: calc(16px + env(safe-area-inset-right, 0px));
-    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-    height: var(--fab-size);
-    min-width: var(--fab-size);
-    padding: 0 20px 0 18px;
-    border: none;
-    border-radius: 999px;
-    background: var(--accent-primary, var(--red));
-    color: #fff;
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1;
-    cursor: pointer;
-    box-shadow: 0 6px 18px rgba(0,0,0,.38), 0 2px 6px rgba(0,0,0,.28);
-    z-index: 30;
-    pointer-events: auto;
-    /* This (base) transition governs the EXPAND — slower + graceful. */
-    transition:
-      padding 420ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 240ms ease,
-      transform 140ms ease,
-      background 140ms ease;
-    will-change: padding, transform;
-  }
-  #email-lib-modal .email-lib-fab svg { flex: 0 0 auto; display: block; }
-  #email-lib-modal .email-lib-fab .email-lib-fab-label {
-    overflow: hidden;
-    white-space: nowrap;
-    max-width: 120px;
-    opacity: 1;
-    /* EXPAND timing — label eases out a touch after the width opens up. */
-    transition:
-      max-width 420ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 300ms 60ms cubic-bezier(0.22, 1, 0.36, 1),
-      margin 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  /* Collapsed (while scrolling) → pure circle, icon only. We DON'T set an
-     explicit width: the container is auto-width and shrinks smoothly as the
-     padding + label max-width animate (min-width keeps it circular). Setting a
-     fixed width here made the collapse snap, since auto↔px width can't tween.
-     This (.collapsed) transition governs the COLLAPSE — kept snappy. */
-  #email-lib-modal .email-lib-fab.collapsed {
-    padding: 0;
-    justify-content: center;
-    transition:
-      padding 230ms cubic-bezier(0.4, 0, 0.2, 1),
-      box-shadow 200ms ease,
-      transform 140ms ease;
-  }
-  #email-lib-modal .email-lib-fab.collapsed .email-lib-fab-label {
-    max-width: 0;
-    opacity: 0;
-    margin-left: -9px;
-    transition:
-      max-width 230ms cubic-bezier(0.4, 0, 0.2, 1),
-      opacity 150ms cubic-bezier(0.4, 0, 0.2, 1),
-      margin 230ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  /* Entrance: circle-expand-from-middle pop, played once when revealed. No
-     `forwards` fill so the resting transform (scale 1) comes from this rule —
-     that keeps the :active press transform working afterwards. */
-  #email-lib-modal .email-lib-fab.fab-revealed {
-    transform: scale(1);
-    opacity: 1;
-    animation: emailFabPop 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  #email-lib-modal .email-lib-fab:active {
-    transform: scale(0.93);
-    filter: brightness(0.92);
-    box-shadow: 0 3px 10px rgba(0,0,0,.4);
-  }
-}
-@keyframes emailFabPop {
-  from { transform: scale(0); opacity: 0; }
-  60%  { transform: scale(1.06); opacity: 1; }
-  to   { transform: scale(1); opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #email-lib-modal .email-lib-fab,
-  #email-lib-modal .email-lib-fab .email-lib-fab-label { transition-duration: 1ms; }
-  #email-lib-modal .email-lib-fab.fab-revealed { animation: none; }
-}
-/* When the modal-content has explicit height (fullscreen or user-resized),
-   drop the floor so the grid sizes purely from flex. */
-#email-lib-modal.email-lib-fullscreen .doclib-grid,
-#email-lib-modal .modal-content[style*="height"] .doclib-grid {
-  min-height: 0;
-}
-/* Document library: same fix as the email library (#74). When fullscreened
-   the modal-content gets an inline `height: 100vh`, but the inner
+/* Document library fullscreen sizing (#74). When fullscreened the
+   modal-content gets an inline `height: 100vh`, but the inner
    .doclib-grid stays capped at the 400px default so the list looks like a
-   tiny strip floating in a giant empty modal. Mirror the email recipe:
-   make the modal a flex column, give the body/admin-card claim of the
-   remaining height, and let the grid take the rest. Scoped to the
-   fullscreen class so windowed-mode layout is unchanged. */
+   tiny strip floating in a giant empty modal. Make the modal a flex
+   column, give the body/admin-card claim of the remaining height, and
+   let the grid take the rest. Scoped to the fullscreen class so
+   windowed-mode layout is unchanged. */
 /* Inner flex chain that lets the chats/documents grid claim the full
    remaining height of the modal. Applies in BOTH fullscreen AND
    right-docked states — without the docked state included, dragging a
@@ -14808,81 +14335,6 @@ body:has(.doc-version-panel:not(.hidden)) .hamburger-btn {
   min-height: 0;
   overflow-y: auto;
 }
-/* "Reply" docks the open email modal to the left as a sidebar so the doc
-   panel (which slides in from the right of the chat area) is visible
-   side-by-side. The .modal backdrop is already pointer-events:none for
-   email modals — only the content takes pointer events — so the chat /
-   doc panel underneath stays interactive. */
-.modal.email-snap-left {
-  align-items: stretch;
-  justify-content: flex-start;
-  left: 0 !important;
-  width: 100% !important;
-}
-.modal.email-snap-left .modal-content {
-  left: var(--email-doc-split-left-x, 0px) !important;
-  width: var(--email-doc-split-email-w, 420px) !important;
-  max-width: var(--email-doc-split-email-w, 420px) !important;
-  border-right: 1px solid var(--border);
-  box-shadow: 4px 0 14px rgba(0, 0, 0, 0.18);
-  border-radius: 0;
-}
-@media (min-width: 769px) {
-  body.email-doc-split-active.doc-view #email-lib-modal,
-  body.email-doc-split-active.doc-view.email-front #email-lib-modal,
-  body.email-doc-split-active.doc-view .modal[id^="email-reader-"],
-  body.email-doc-split-active.doc-view.email-front .modal[id^="email-reader-"] {
-    z-index: 150 !important;
-  }
-  body.email-doc-split-active #email-lib-modal.email-snap-left,
-  body.email-doc-split-active #email-lib-modal.modal-left-docked {
-    left: var(--email-doc-split-left-x, 0px) !important;
-    width: var(--email-doc-split-email-w, 420px) !important;
-    overflow: hidden !important;
-    z-index: 155 !important;
-  }
-  body.email-doc-split-active #email-lib-modal.email-snap-left:not(.modal-dragging) .modal-content,
-  body.email-doc-split-active #email-lib-modal.modal-left-docked:not(.modal-dragging) .modal-content,
-  body.email-doc-split-active .modal[id^="email-reader-"].email-snap-left:not(.modal-dragging) .modal-content,
-  body.email-doc-split-active .modal[id^="email-reader-"].modal-left-docked:not(.modal-dragging) .modal-content {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    bottom: 0 !important;
-    right: auto !important;
-    width: var(--email-doc-split-email-w, 420px) !important;
-    max-width: var(--email-doc-split-email-w, 420px) !important;
-    height: 100vh !important;
-    max-height: 100vh !important;
-    transform: none !important;
-    margin: 0 !important;
-  }
-  body.email-doc-split-active.doc-view .doc-divider {
-    display: none !important;
-  }
-  body.email-doc-split-active.doc-view .doc-editor-pane {
-    position: fixed !important;
-    left: var(--email-doc-split-right-x, 420px) !important;
-    right: var(--right-dock-w, 0px) !important;
-    top: 0 !important;
-    bottom: 0 !important;
-    width: auto !important;
-    max-width: none !important;
-    height: 100vh !important;
-    z-index: 260 !important;
-    margin-top: 0 !important;
-    transform: none !important;
-    border-left: none !important;
-  }
-}
-
-/* Email reader "Search text in this thread" / from-sender toggle —
-   DISABLED on all viewports while the search/threaded-sidebar UX is too
-   buggy to ship. Re-enable by removing this rule + the JS .remove()
-   guards in emailLibrary.js. */
-body [data-act="from-sender"] {
-  display: none !important;
-}
 
 /* Edge docking. Docked panels are fixed to the viewport edge; the workspace
    panes reserve room with margins so left + right docks can be active at the
@@ -14893,11 +14345,11 @@ body.right-dock-active {
 body.left-dock-active {
   padding-left: 0;
 }
-body.left-dock-active:not(.email-doc-split-active) .chat-container {
+body.left-dock-active .chat-container {
   margin-left: var(--left-dock-w, 0px);
 }
 body.right-dock-active .chat-container,
-body.right-dock-active:not(.email-doc-split-active) .doc-editor-pane {
+body.right-dock-active .doc-editor-pane {
   margin-right: var(--right-dock-w, 0px);
 }
 .modal.modal-right-docked {
@@ -14926,33 +14378,8 @@ body.right-dock-active:not(.email-doc-split-active) .doc-editor-pane {
   transition: none !important;
 }
 .modal.modal-right-docked .modal-content,
-#email-lib-modal.email-lib-fullscreen .modal-content,
 #doclib-modal.doclib-fullscreen .doclib-modal-content {
   transition: none !important;
-}
-.modal.modal-right-docked .email-reader-header,
-.modal.modal-left-docked .email-reader-header {
-  flex-direction: column;
-  gap: 6px;
-}
-.modal.modal-right-docked .email-reader-actions,
-.modal.modal-left-docked .email-reader-actions {
-  align-self: flex-end;
-}
-.modal.modal-right-docked .email-reader-meta-row,
-.modal.modal-left-docked .email-reader-meta-row {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 2px;
-  align-items: start;
-}
-.modal.modal-right-docked .email-reader-meta-row strong,
-.modal.modal-left-docked .email-reader-meta-row strong {
-  min-width: 0;
-}
-.modal.modal-right-docked .recipient-chip,
-.modal.modal-left-docked .recipient-chip {
-  max-width: 100%;
 }
 .archive-list {
   margin-top: 8px;
@@ -15060,14 +14487,6 @@ body.right-dock-active:not(.email-doc-split-active) .doc-editor-pane {
   min-height: 0 !important;
   overflow: visible !important;
 }
-/* Firefox-mobile (no :has()) fallback: when reading an email, fully remove the
-   list-mode chrome (accounts row, toolbar, bulk bar, desc) — display:none so no
-   residual flex-gap leaves an empty strip above the reader — and zero the
-   admin-card gap so the grid/reader starts flush at the top. */
-#email-lib-modal.email-reading .admin-card > *:not(.doclib-grid):not(.hwfit-cached-list) {
-  display: none !important;
-}
-#email-lib-modal.email-reading .admin-card { gap: 0 !important; }
 /* Override for chat-rows + research-rows: those expand inline with a
    bounded preview (max-height: 60vh), so the grid must stay clipped
    and scrollable. Without this scoping the overflow:visible above lets
@@ -15077,71 +14496,10 @@ body.right-dock-active:not(.email-doc-split-active) .doc-editor-pane {
 .admin-card:has(.doclib-chat-row.doclib-card-expanded) > .doclib-grid {
   overflow: hidden auto !important;
 }
-/* Email modal needs the grid to STAY a constrained flex container when
-   expanded — overflow:visible (set above for cookbook) lets content escape
-   instead of letting the expanded reader fill via flex:1. We keep the same
-   max-height:none + min-height:0 but flip overflow back so the reader
-   actually fills the modal. */
-#email-lib-modal .admin-card:has(.doclib-card-expanded) > .doclib-grid,
-#email-lib-modal.email-reading .admin-card > .doclib-grid {
-  overflow: hidden !important;
-  display: flex !important;
-  flex: 1 1 auto !important;
-}
-#email-lib-modal.email-reading .doclib-modal-content {
-  min-height: var(--email-reading-modal-min-h, auto);
-}
-#email-lib-modal .doclib-card.doclib-card-expanded {
-  flex: 1 1 auto !important;
-  height: 100% !important;
-  /* Neutral frame on the active email — the accent border + glow felt
-     overbearing on desktop; the size jump alone is enough signal. */
-  border: 1px solid var(--border) !important;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.12) !important;
-  animation: none !important;
-}
-/* Desktop-only, ONLY on the currently-expanded email card. Nudges the title
-   row down 6px / right 2px, bolds the subject, hides the timestamp from the
-   meta line (the reader header carries its own date), and pulls the prev/next
-   nav arrows in 4px. */
-@media (min-width: 769px) {
-  #email-lib-modal .doclib-card-expanded .email-card-titlerow,
-  #email-lib-modal .doclib-card-expanded .email-card-titlerow > * {
-    position: relative;
-    top: 6px;
-    left: 2px;
-  }
-  /* Smaller subject — the reader header below already carries weight. */
-  #email-lib-modal .doclib-card-expanded .email-card-titlerow .memory-item-title {
-    font-weight: 700;
-    font-size: 12px;
-  }
-  /* A bit more breathing room around the title row so the smaller bold text
-     doesn't crowd the meta line below. (Timestamp kept — user changed mind.) */
-  #email-lib-modal .doclib-card-expanded .email-card-titlerow {
-    padding: 4px 0 6px;
-    line-height: 1.35;
-  }
-  /* Nudge the date down/left in the meta row, and give the meta line +4px of
-     extra bottom space so the shifted date isn't clipped. */
-  #email-lib-modal .doclib-card-expanded .email-meta-date {
-    position: relative;
-    top: 4px;
-    left: 0;
-  }
-  #email-lib-modal .doclib-card-expanded .memory-item-meta {
-    padding-bottom: 4px;
-  }
-  #email-lib-modal .doclib-card-expanded .email-card-nav-arrows {
-    position: relative;
-    left: -4px;
-  }
-}
-/* Skills modal: same mechanism as email above. The default expanded-grid
-   rule (overflow:visible, no flex) lets the card expand inline to ~content
-   height instead of filling — which is why the skill preview stopped at
-   partial height. Flip the grid back to a constrained flex container and
-   let the expanded card fill it, exactly like the email reader. */
+/* Skills modal: the default expanded-grid rule (overflow:visible, no flex)
+   lets the card expand inline to ~content height instead of filling, which
+   is why the skill preview stopped at partial height. Flip the grid back to
+   a constrained flex container and let the expanded card fill it. */
 #memory-modal .admin-card:has(.doclib-card-expanded) > .doclib-grid {
   overflow: hidden !important;
   display: flex !important;
@@ -15152,216 +14510,11 @@ body.right-dock-active:not(.email-doc-split-active) .doc-editor-pane {
   flex: 1 1 auto !important;
   height: 100% !important;
 }
-/* When the from-sender sidebar is open inside the email card, the email
-   body would otherwise lose 280px to padding-right and read as a narrow
-   strip. Widen the whole modal so the body keeps its normal text width
-   and the sidebar appears alongside, not on top of it. Also force the
-   modal to its full max-height — short emails would otherwise leave the
-   sidebar squeezed into a tiny vertical strip. */
-#email-lib-modal .modal-content:has(.from-sender-panel) {
-  width: min(1020px, 95vw) !important;
-  height: 85vh !important;
-  transition: width 0.22s ease-out, height 0.22s ease-out;
-}
-#email-lib-modal .modal-content {
-  transition: width 0.22s ease-out, height 0.22s ease-out;
-}
-@media (min-width: 769px) {
-  body:not(.email-doc-split-active) #email-lib-modal:not(.email-lib-fullscreen):not(.modal-left-docked):not(.modal-right-docked) .modal-content {
-    min-height: min(560px, 85vh);
-  }
-}
 
 /* Cookbook's cached-model list should scale with viewport height, not be capped at 400px */
 .hwfit-cached-list {
   max-height: min(75vh, 900px) !important;
   overflow-y: auto;
-}
-/* Drag-and-drop visual hint for the email compose pane. Subtle accent
-   outline + tinted overlay so it's obvious files will attach if dropped. */
-.doc-editor-pane.email-dragover {
-  outline: 2px dashed var(--accent, #2563eb);
-  outline-offset: -8px;
-  background: color-mix(in srgb, var(--accent, #2563eb) 6%, transparent);
-}
-.doc-editor-pane.email-dragover::after {
-  content: 'Drop to attach';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background: var(--accent, #2563eb);
-  color: #fff;
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-size: 12px;
-  pointer-events: none;
-  z-index: 1000;
-}
-
-/* Email reader window — make the body always fill the available vertical
-   space regardless of how the window is positioned/resized. The user can
-   drag the bottom-right corner to resize; the body re-flexes automatically. */
-.email-window-modal .modal-content {
-  display: flex !important;
-  flex-direction: column !important;
-  resize: both;
-  overflow: hidden;
-  min-width: 320px;
-  min-height: 240px;
-  /* When user resizes/drags so the window covers a side, force the inner
-     body to fill all the way to the bottom. The default max-height: 85vh
-     (set inline by _makeDraggable's exitFullscreen) and 80vh from the
-     opener both cap at the *viewport* — if the browser window then changes
-     size (e.g. OS aero-snap), the modal stays at the old height and
-     truncates rows. Drop the cap whenever an explicit width OR height has
-     been written inline by the resize handle / drag handler. */
-}
-.email-window-modal .modal-content[style*="width"],
-.email-window-modal .modal-content[style*="height"] {
-  max-height: calc(100vh - 16px) !important;
-}
-.email-window-modal .email-window-body {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  /* Explicit basis of 0 makes the body grow to fill remaining space rather
-     than its content's intrinsic height (which was capping the thread). */
-  flex-basis: 0 !important;
-  max-height: none !important;
-  overflow: auto !important;
-  overscroll-behavior: contain;
-}
-
-/* Individual email reader window — fullscreen mode (drag-to-top snap or
-   double-click header). Same recipe as the library modal: pin to viewport
-   edges and let the inner body absorb the remaining height. */
-body:not(.email-doc-split-active) .email-window-modal.email-window-fullscreen .modal-content {
-  position: fixed !important;
-  inset: 0 !important;
-  left: 0 !important;
-  top: 0 !important;
-  width: 100vw !important;
-  max-width: 100vw !important;
-  height: 100vh !important;
-  max-height: 100vh !important;
-  border-radius: 0 !important;
-  transform: none !important;
-  display: flex !important;
-  flex-direction: column !important;
-}
-body:not(.email-doc-split-active) .email-window-modal.email-window-fullscreen .email-window-body {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-}
-
-/* Email library modal: fullscreen mode + larger mobile sheet (mirrors the
-   cookbook treatment so the toolbar and bulk actions stay reachable).
-   Leaves whichever navigation strip is currently visible on the left
-   (the wide sidebar OR the icon rail — they're mutually exclusive, so
-   one of the two CSS vars is 0 at any given time, set by init.js). */
-body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.modal-right-docked) .modal-content {
-  position: fixed !important;
-  top: 0 !important;
-  left: calc(var(--icon-rail-w, 48px) + var(--sidebar-w, 0px)) !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  width: auto !important;
-  max-width: none !important;
-  height: 100vh !important;
-  max-height: 100vh !important;
-  border-radius: 0 !important;
-  transform: none !important;
-}
-/* Mobile: the /email route adds .email-lib-fullscreen, but the desktop full-
-   bleed rule above squares off the corners and offsets the email by the icon
-   rail. On phones the email should be the normal bottom-sheet — full width,
-   rounded top corners. Same specificity as the rule above + later in source,
-   so it wins on mobile. */
-@media (max-width: 768px) {
-  body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.modal-right-docked) .modal-content {
-    left: 0 !important;
-    right: 0 !important;
-    width: 100vw !important;
-    max-width: 100vw !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
-    border-radius: 14px 14px 0 0 !important;
-    border-top: 1px solid var(--border) !important;
-  }
-}
-/* Make the inner panes actually grow to fill the fullscreen container
-   instead of staying at their natural size. The body owns the remaining
-   height below the header; the admin-card + grid then expand into it. */
-#email-lib-modal.email-lib-fullscreen .modal-body {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  overflow: hidden !important;
-}
-#email-lib-modal.email-lib-fullscreen .modal-body > .admin-card {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-}
-#email-lib-modal.email-lib-fullscreen .doclib-grid {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  overflow: auto !important;
-}
-@media (max-width: 768px) {
-  /* Mobile email modal sizing — keep in sync with the rule earlier in the
-     file. 75dvh tall always so flex children (the expanded email reader)
-     have a real height to grow into. */
-  #email-lib-modal .modal-content {
-    max-height: 90dvh !important;
-    max-height: 90vh !important;
-    height: 90dvh !important;
-    height: 90vh !important;
-  }
-  /* Inner panes grow to fill the modal-content — without flex:1 on the
-     body, the expanded email reader sits in a tiny box because there's
-     nothing pushing it to take the remaining height. overflow:hidden +
-     min-height:0 lets each layer pass its constraints down. */
-  #email-lib-modal .modal-body,
-  #email-lib-modal .admin-card {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-    max-height: none !important;
-  }
-  #email-lib-modal .doclib-grid {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow-y: auto !important;
-  }
-  /* modal-content keeps its scroll OFF here — the inner flex children
-     (doclib-grid for the list view, email-reader-body for the expanded
-     reader) own the scroll surfaces. Without this, double-scroll layouts
-     trap touches and the reader can't claim full height. */
-  #email-lib-modal .modal-content {
-    overflow: hidden !important;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
-  }
-  /* Attachment row on phones: cap to ~2 rows so it never dominates the
-     reader. If more chips exist, the row scrolls vertically. Smaller chip
-     padding + max-width keeps each chip compact so two rows usually fit
-     everything anyway. */
-  #email-lib-modal .email-reader-atts {
-    padding: 4px 10px !important;
-    gap: 3px !important;
-    max-height: calc(2 * 22px + 12px); /* 2 rows × chip height + padding */
-    overflow-y: auto;
-    align-content: flex-start;
-  }
-  #email-lib-modal .email-attachment-chip {
-    padding: 1px 6px !important;
-    font-size: 10px !important;
-    max-width: 130px !important;
-    line-height: 18px !important;
-  }
 }
 
 /* Mobile: only ONE scroll surface inside the cookbook modal. The
@@ -15461,15 +14614,6 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
   padding: 7px 8px;
   gap: 6px;
   min-width: 0;
-}
-/* Mobile only: push the unexpanded email card's title-row text down 4px so
-   it sits visually centered with the surrounding card padding. Targets the
-   actual title-row class (.email-card-titlerow) — the earlier attempt used
-   .doclib-card-header which the email card builds differently. */
-@media (max-width: 768px) {
-  #email-lib-modal .doclib-card:not(.doclib-card-expanded) .email-card-titlerow {
-    margin-top: 4px;
-  }
 }
 .doclib-card-title {
   font-size: 11px;
@@ -15990,14 +15134,8 @@ body:not(.email-doc-split-active) #email-lib-modal.email-lib-fullscreen:not(.mod
 /* Non-preview children of an expanded doc card carry an inline flex:1 from
    the row layout. With the card now flex-column those children would steal
    half the height and shrink the preview — pin them at auto height. */
-.doclib-card.doclib-card-expanded > div:not(.doclib-card-preview):not(.doclib-card-header):not(.memory-item-actions):not(.email-card-reader) {
+.doclib-card.doclib-card-expanded > div:not(.doclib-card-preview):not(.doclib-card-header):not(.memory-item-actions) {
   flex: 0 0 auto !important;
-}
-/* The email reader IS the scroll container — keep its flex:1 so its
-   internal body can claim the rest of the card's height and scroll. */
-.doclib-card.doclib-card-expanded > .email-card-reader {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
 }
 .doclib-card.doclib-card-expanded .doclib-card-preview {
   display: flex;
@@ -18262,7 +17400,7 @@ body.gallery-selecting .gallery-dl-btn,
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--color-success, #4caf50);
-  /* Drives the breathing glow in the keyframes (matches email's dot). */
+  /* Drives the breathing glow in the keyframes (matches the sidebar notif dot). */
   --notif-glow: var(--color-success, #4caf50);
   animation: cookbook-notif-pulse 2s ease-in-out infinite;
 }
@@ -21787,7 +20925,7 @@ body:not(.welcome-ready) #welcome-screen {
 @media (prefers-color-scheme: light) {
   .task-log-name { color: hsl(var(--cat-hue) 65% 38%); }
 }
-/* Per-account prefix in fan-out results — e.g. "[Default] No recent emails"
+/* Per-account prefix in fan-out results — e.g. "[Default] No recent items"
    becomes a compact accent chip + plain message. Makes multi-account activity
    rows readable instead of a bracket soup. */
 /* Running / queued status line in the Activity tab — whirlpool + label. */
@@ -21989,7 +21127,7 @@ body:not(.welcome-ready) #welcome-screen {
 .task-log-row-body a { color: var(--accent, #60a5fa); text-decoration: none; }
 .task-log-row-body a:hover { text-decoration: underline; }
 .task-log-row-body strong { font-weight: 650; color: var(--fg); }
-/* Email-summary tables — render compactly instead of default browser ugliness. */
+/* Tables in task-log output — render compactly instead of default browser ugliness. */
 .task-log-row-body table {
   border-collapse: collapse;
   width: 100%;
@@ -27300,165 +26438,6 @@ button .spinner-whirlpool {
   filter: brightness(1.1);
 }
 
-/* ── Email document type ── */
-.doc-email-header {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
-  flex-shrink: 0;
-}
-.email-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.email-field label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--fg);
-  opacity: 0.5;
-  min-width: 50px;
-  text-align: right;
-}
-.email-field input {
-  flex: 1;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 5px 8px;
-  font-size: 13px;
-  font-family: inherit;
-  color: var(--fg);
-  outline: none;
-}
-.email-field input:focus {
-  border-color: var(--accent, #4a9eff);
-}
-.email-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-  margin-top: 2px;
-}
-.email-draft-btn {
-  background: transparent;
-  color: var(--fg);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 6px 14px;
-  font-size: 12px;
-  cursor: pointer;
-  font-family: inherit;
-}
-.email-draft-btn:hover { background: var(--hover-bg, rgba(255,255,255,0.05)); }
-.email-draft-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-/* ── Email inbox list ── */
-.email-body { border-top: 1px solid var(--border); }
-.email-folder-bar { padding: 4px 8px; border-bottom: 1px solid var(--border); }
-.email-folder-select {
-  background: transparent; border: 1px solid var(--border); border-radius: 4px;
-  color: var(--fg); font-size: 11px; padding: 2px 6px; cursor: pointer; width: 100%; height: 26px;
-}
-.email-list { overflow-y: auto; max-height: 400px; }
-.email-item {
-  display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px;
-  cursor: pointer; border-bottom: 1px solid var(--border); position: relative; transition: background 0.1s;
-}
-.email-item:hover { background: var(--hover-bg, rgba(255,255,255,0.03)); }
-.email-item:hover .email-menu-btn { opacity: 0.5; }
-.email-item-spam { opacity: 0.4; }
-.email-item-spam:hover { opacity: 0.75; }
-.email-tag-spam {
-  display: inline-flex; align-items: center; gap: 4px;
-  background: color-mix(in srgb, var(--accent, var(--red)) 15%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent, var(--red)) 30%, transparent);
-  color: var(--accent, var(--red));
-  border-radius: 10px; padding: 1px 6px; font-size: 9px; font-weight: 600;
-  text-transform: lowercase; letter-spacing: 0.3px;
-}
-.email-spam-unflag {
-  background: none; border: none; color: inherit; cursor: pointer;
-  padding: 0 2px; font-size: 10px; line-height: 1; opacity: 0.6;
-}
-.email-spam-unflag:hover { opacity: 1; color: var(--fg); }
-/* Unread state is now a subtle icon, not full styling */
-.email-done-check {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 16px; height: 16px; border-radius: 50%; background: transparent;
-  border: 1.5px solid var(--border); color: transparent;
-  flex-shrink: 0; cursor: pointer; transition: all 0.15s;
-  margin-right: 4px;
-}
-.email-done-check:hover { border-color: var(--accent, #4a9eff); }
-.email-done-check.active { background: var(--accent, #4a9eff); border-color: var(--accent, #4a9eff); color: #fff; }
-.email-done-check.active svg { display: block; }
-.email-done-check svg { display: none; }
-
-/* Email titles that carry a cached AI summary get a thin underline-dot hint
-   so the user knows a hover-preview is available. */
-.memory-item-title.email-card-has-summary {
-  cursor: help;
-  text-decoration: underline dotted color-mix(in srgb, var(--accent) 60%, transparent) 1px;
-  text-underline-offset: 3px;
-}
-
-.doclib-card.email-card-removing {
-  pointer-events: none !important;
-  max-height: 0 !important;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-  border-color: transparent !important;
-  opacity: 0;
-  transform: translateX(-10px) scale(0.985);
-  transition:
-    opacity 0.18s ease,
-    transform 0.22s ease,
-    max-height 0.23s ease,
-    padding 0.23s ease,
-    margin 0.23s ease,
-    border-color 0.18s ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .doclib-card.email-card-removing {
-    transition: opacity 0.08s ease;
-    transform: none;
-  }
-}
-
-/* Library card done check — always visible, subtle icon next to title */
-.email-card-done {
-  display: inline-flex; align-items: center; justify-content: center;
-  flex-shrink: 0; cursor: pointer;
-  transition: opacity 0.15s, color 0.15s;
-  opacity: 0.15; color: var(--fg);
-}
-/* Hover preview: bright accent when unchecked so the user sees a check coming.
-   Once active, keep the exact same color on hover so the done state does not
-   visually flip while the pointer is still over it. */
-.email-card-done:not(.active):hover {
-  opacity: 0.75 !important;
-  color: var(--accent-primary, var(--red));
-}
-.email-card-done.active { opacity: 0.95; color: var(--accent-primary, var(--red)); }
-.email-card-done.active:hover {
-  opacity: 0.95 !important;
-  color: var(--accent-primary, var(--red)) !important;
-}
-.email-card-done.just-checked {
-  animation: check-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-/* Reverse animation when un-checking — shrink-and-fade so the click is
-   obviously felt even when hover styling otherwise keeps the icon visible. */
-.email-card-done.just-unchecked {
-  animation: check-unpop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
 @keyframes check-pop {
   0% { transform: scale(1); }
   40% { transform: scale(1.7) rotate(-10deg); }
@@ -27470,1209 +26449,6 @@ button .spinner-whirlpool {
   35%  { transform: scale(0.45) rotate(8deg); opacity: 0.05; }
   65%  { transform: scale(0.9); opacity: 0.2; }
   100% { transform: scale(1); }
-}
-
-/* Expanded email preview in library — override .memory-item row layout */
-.doclib-card.email-card-expanded.memory-item {
-  cursor: default !important;
-  background: var(--bg) !important;
-  border: 1px solid var(--border) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  /* Fill the available grid height instead of the old hardcoded 70vh —
-     the modal already caps height (90dvh on mobile, auto on desktop), so
-     the card just needs to flex into whatever remains. */
-  flex: 1 1 auto !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  gap: 0 !important;
-}
-.doclib-card.email-card-expanded.memory-item > div:first-child {
-  /* The summary content (subject, date) - acts as the title bar. Left padding
-     trimmed 14→6px to shift the title 8px left total. */
-  padding: 2px 4px 10px !important;  /* top trimmed to lift the header text up */
-  margin-top: -14px !important;      /* pull the whole bar up into the freed space */
-  border-bottom: 1px solid var(--border);
-  flex: 0 0 auto !important;
-  width: 100%;
-}
-.doclib-card.email-card-expanded .memory-item-actions {
-  display: none !important;
-}
-/* When expanded inline, show the subject a touch larger than the 12px card
-   title (close to the new-tab window header) without being oversized. */
-.doclib-card.email-card-expanded .memory-item-title {
-  font-size: 14px;
-  font-weight: 600;
-}
-/* The sender name is redundant once expanded (the From: row shows it just
-   below), so drop it and keep only the date — which then sits left-aligned
-   directly under the subject. Nudge the date 1px right to line up exactly with
-   the subject text, and up closer to it. */
-.doclib-card.email-card-expanded .email-meta-sender,
-.doclib-card.email-card-expanded .email-meta-sep {
-  display: none;
-}
-.doclib-card.email-card-expanded .memory-item-meta {
-  margin-top: -9px !important;
-}
-.doclib-card.email-card-expanded .email-meta-date {
-  margin-left: 3px;
-}
-.email-card-reader {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  font-size: 12px;
-}
-.email-card-reader-loading {
-  background: color-mix(in srgb, var(--panel) 82%, transparent);
-}
-.email-card-reader-loading .spinner-whirlpool,
-.email-card-reader-loading .ai-spinner-whirlpool {
-  opacity: 0.85;
-}
-/* Per-email unread dot in the expanded reader's title row. Background color
-   stays inline (per-sender hue from _senderColor), but the dot gets a soft
-   breathing glow + a 4px vertical nudge so it reads as centered against
-   the row instead of riding the baseline. */
-.email-card-unread-dot {
-  position: relative;
-  top: 0;
-  animation: email-card-unread-breathe 2.2s ease-in-out infinite;
-}
-@keyframes email-card-unread-breathe {
-  0%, 100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 0%, transparent);
-    opacity: 0.85;
-    transform: scale(1);
-  }
-  50% {
-    /* currentColor here is unreliable (background, not color) — use a
-       subtle white-tinted halo so the glow shows on any sender hue. */
-    box-shadow: 0 0 6px 2px rgba(255, 255, 255, 0.18);
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .email-card-unread-dot { animation: none; }
-}
-.email-reader-header {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
-  flex-shrink: 0;
-}
-.email-reader-header > .email-reader-meta {
-  flex: 1; min-width: 0;
-}
-.email-reader-meta {
-  min-width: 0; opacity: 0.85; line-height: 1.7; font-size: 11px;
-  display: flex; flex-direction: column; gap: 4px;
-}
-.email-reader-meta-row {
-  display: flex; align-items: center; gap: 6px;
-  min-width: 0;
-}
-.email-reader-meta-row strong { opacity: 0.5; font-weight: 600; flex-shrink: 0; min-width: 36px; }
-.email-reader-meta-row > span {
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  min-width: 0; flex: 1;
-}
-/* Recipient chips */
-.recipient-chips {
-  display: inline-flex !important; flex-wrap: wrap; gap: 4px;
-  white-space: normal !important; overflow: visible !important;
-  text-overflow: clip !important;
-}
-.recipient-chip {
-  display: inline-flex; align-items: center;
-  gap: 5px;
-  padding: 1px 8px; font-size: 10px;
-  background: color-mix(in srgb, var(--fg) 6%, transparent);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  color: var(--fg);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, max-width 0.2s;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.recipient-chip-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.recipient-chip-copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  top: -2px;
-  width: 14px;
-  height: 14px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  opacity: 0.55;
-  cursor: pointer;
-  flex: 0 0 auto;
-}
-.recipient-chip-copy:hover,
-.recipient-chip-copy.copied {
-  opacity: 1;
-  color: var(--accent-primary, var(--red));
-}
-.recipient-chip-copy[hidden] {
-  display: none !important;
-}
-.recipient-chip:hover {
-  background: color-mix(in srgb, var(--accent-primary, var(--red)) 12%, transparent);
-  border-color: color-mix(in srgb, var(--accent-primary, var(--red)) 40%, transparent);
-}
-.recipient-chip.expanded {
-  background: color-mix(in srgb, var(--accent-primary, var(--red)) 15%, transparent);
-  border-color: var(--accent-primary, var(--red));
-  max-width: 500px;
-}
-@container docpane (max-width: 460px) {
-  .email-reader-header {
-    flex-direction: column;
-    gap: 6px;
-  }
-  .email-reader-actions {
-    align-self: flex-end;
-  }
-  .email-reader-meta-row {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 2px;
-    align-items: start;
-  }
-  .email-reader-meta-row strong {
-    min-width: 0;
-  }
-  .recipient-chip {
-    max-width: 100%;
-  }
-}
-/* Mobile: long recipient lists (To/Cc with many addresses) shouldn't wrap to
-   N rows and push the body down. Keep them on one row, horizontally scrollable,
-   no scrollbar chrome. */
-@media (max-width: 768px) {
-  .recipient-chips {
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .recipient-chips::-webkit-scrollbar { display: none; }
-  .recipient-chip { flex-shrink: 0; }
-}
-.email-reader-actions {
-  display: flex; gap: 4px; flex-wrap: nowrap; align-items: center;
-  flex-shrink: 0;
-  justify-content: flex-end;
-  margin-top: -4px;
-}
-/* The HTML wraps the buttons in two .email-reader-actions-row divs (primary
-   + secondary). On mobile those flatten via `display: contents` inside the
-   max-width:768px block; apply the same here so the whole row stays on one
-   line on desktop too. */
-.email-reader-actions-row {
-  display: contents;
-}
-.email-reader-atts {
-  display: flex; flex-wrap: wrap; gap: 6px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-.email-reader-body {
-  font-size: 12px;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-  overflow-wrap: anywhere;
-  flex: 1;
-  overflow-y: auto;
-  padding: 14px;
-  min-height: 0;
-  /* Use the OS colored emoji font for incoming mail content */
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif,
-               "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla";
-  font-variant-emoji: emoji;
-}
-/* When rendering HTML emails, override pre-wrap so layout works */
-.email-reader-body.html-body {
-  white-space: normal;
-}
-.email-reader-body.html-body img { max-width: 100%; height: auto; }
-.email-reader-body.html-body table { max-width: 100%; border-collapse: collapse; }
-/* Preserve highlights — sender's intent (snark, callouts) gets through, but
-   rendered with a theme-aware accent so it stays legible in any theme. The
-   sanitizer rewrites `<span style="background:yellow">…</span>` to <mark>. */
-.email-reader-body mark {
-  background: color-mix(in srgb, var(--accent, var(--red)) 22%, transparent);
-  color: inherit;
-  padding: 0 2px;
-  border-radius: 2px;
-}
-
-/* "Other from this sender" — slide-out panel inside the email reader. */
-.email-card-reader.from-sender-open { position: relative; }
-.from-sender-panel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 280px;
-  background: var(--bg);
-  border-left: 1px solid var(--border);
-  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.18);
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  animation: from-sender-slide 0.22s ease-out;
-}
-@keyframes from-sender-slide {
-  from { transform: translateX(8px); opacity: 0; }
-  to   { transform: translateX(0);    opacity: 1; }
-}
-.from-sender-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px 12px 10px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-.from-sender-title-wrap { flex: 1; min-width: 0; }
-.from-sender-title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--fg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.from-sender-addr {
-  font-size: 10px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  opacity: 0.55;
-  margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.from-sender-count {
-  font-size: 10px;
-  opacity: 0.6;
-  margin-top: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-.from-sender-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.from-sender-loading { display: flex; justify-content: center; padding: 24px 0; }
-.from-sender-empty { padding: 16px 12px; font-size: 11px; opacity: 0.6; }
-/* Chat-bubble feel — each email row is a self-contained darker bubble. */
-.from-sender-row {
-  position: relative;
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  width: 100%;
-  min-height: 44px;
-  text-align: left;
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
-  border-radius: 12px;
-  color: var(--fg);
-  font-family: inherit;
-  transition: background 0.12s, border-color 0.12s, transform 0.08s;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-  overflow: hidden;
-}
-.from-sender-row-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  text-align: left;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: inherit;
-  font-family: inherit;
-  /* Shifted text up 2px / left 2px relative to the bubble (padding 8/20 → 6/18). */
-  padding: 6px 4px 10px 18px;
-  transition: background 0.12s;
-}
-.from-sender-row-main:hover {
-  background: color-mix(in srgb, var(--fg) 6%, transparent);
-}
-.from-sender-row-main:active { transform: translateY(1px); }
-.from-sender-row-more {
-  flex: 0 0 auto;
-  background: none;
-  border: none;
-  color: var(--fg);
-  cursor: pointer;
-  opacity: 0.45;
-  width: 28px;
-  padding: 0 4px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 0.12s, background 0.12s;
-}
-.from-sender-row-more:hover {
-  opacity: 1;
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-}
-.from-sender-row:hover {
-  background: color-mix(in srgb, var(--fg) 12%, transparent);
-  border-color: color-mix(in srgb, var(--fg) 20%, transparent);
-}
-.from-sender-row.from-sender-unread { font-weight: 600; }
-.from-sender-row.from-sender-unread::before {
-  content: '';
-  position: absolute;
-  left: 7px;
-  top: 50%;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--accent, var(--red));
-  transform: translateY(-50%);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--accent, var(--red)) 55%, transparent);
-}
-.from-sender-row-top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-}
-.from-sender-row-bottom {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-  margin-top: 3px;
-}
-.from-sender-subj {
-  font-size: 12px;
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.from-sender-att {
-  flex-shrink: 0;
-  opacity: 0.55;
-  color: var(--fg);
-}
-.from-sender-row:hover .from-sender-att { opacity: 0.85; }
-.from-sender-date {
-  font-size: 10px;
-  opacity: 0.55;
-  flex-shrink: 0;
-}
-.from-sender-folder {
-  font-size: 9px;
-  opacity: 0.6;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
-  padding: 1px 5px;
-  border-radius: 3px;
-  margin-left: auto;
-}
-/* Header row above search — holds the sender chip, attachment toggle,
-   and a small close X for exiting the panel. */
-.from-sender-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 8px 8px 12px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-.from-sender-header-empty {
-  font-size: 11px;
-  opacity: 0.6;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-}
-.from-sender-close {
-  background: none;
-  border: none;
-  color: var(--fg);
-  cursor: pointer;
-  width: 22px;
-  height: 22px;
-  padding: 0 0 4px 0;
-  font-size: 16px;
-  line-height: 1;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0.55;
-  flex-shrink: 0;
-  position: relative;
-  top: -4px;
-  transition: opacity 0.12s, background 0.12s;
-}
-.from-sender-close:hover {
-  opacity: 1;
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
-}
-.from-sender-toggle {
-  /* Default: compact 22x22 circle. When .is-active (filter ON) it stretches
-     vertically to match the header's content height — that's the visual cue
-     that the filter is engaged. */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: color-mix(in srgb, var(--fg) 6%, transparent);
-  border: 1px solid var(--border);
-  color: var(--fg);
-  border-radius: 50%;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  font-family: inherit;
-  cursor: pointer;
-  opacity: 0.75;
-  flex-shrink: 0;
-  margin-left: auto;
-  position: relative;
-  top: -2px;
-  transition: opacity 0.12s, background 0.12s, border-color 0.12s, color 0.12s,
-              height 0.18s ease, border-radius 0.18s ease;
-}
-.from-sender-toggle:hover { opacity: 1; }
-.from-sender-toggle.is-active {
-  background: color-mix(in srgb, var(--accent, var(--red)) 14%, transparent);
-  border-color: color-mix(in srgb, var(--accent, var(--red)) 40%, transparent);
-  color: var(--accent, var(--red));
-  opacity: 1;
-  /* Grow vertically to match the chip's height when the filter is engaged. */
-  align-self: stretch;
-  height: auto;
-  border-radius: 999px;
-  top: 0;
-}
-.from-sender-search-wrap {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-/* The search input now sits alone in its row (chip + toggles moved to the
-   header), so render it as a normal field instead of a chip-input child. */
-.from-sender-search-wrap > .from-sender-search {
-  width: 100%;
-  background: color-mix(in srgb, var(--fg) 4%, transparent);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-size: 12px;
-  color: var(--fg);
-  outline: none;
-  transition: border-color 0.15s;
-  box-sizing: border-box;
-}
-.from-sender-search-wrap > .from-sender-search:focus { border-color: var(--accent, var(--red)); }
-.from-sender-search-wrap { position: relative; }
-
-/* Multi-chip container in the header — wraps when several chips accumulate. */
-.from-sender-chips {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.from-sender-chips:empty { flex: 0 0 0; }
-
-/* Suggestion dropdown rendered just below the search input. */
-.from-sender-suggest {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  top: calc(100% - 4px);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.25);
-  z-index: 20;
-  max-height: 240px;
-  overflow-y: auto;
-}
-.from-sender-suggest-item {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 10px;
-  font-size: 12px;
-  color: var(--fg);
-  cursor: pointer;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
-}
-.from-sender-suggest-item:last-child { border-bottom: none; }
-.from-sender-suggest-item.active {
-  background: color-mix(in srgb, var(--accent, var(--red)) 12%, transparent);
-}
-.from-sender-suggest-item .suggest-name { font-weight: 500; }
-.from-sender-suggest-item .suggest-addr {
-  font-size: 11px;
-  opacity: 0.55;
-  margin-left: auto;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 60%;
-}
-
-/* Chip-input search bar — sender chip lives inline with the input;
-   X-ing the chip turns it into a global search. */
-.from-sender-chip-input {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  background: color-mix(in srgb, var(--fg) 4%, transparent);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 4px 6px;
-  transition: border-color 0.15s;
-}
-.from-sender-chip-input:focus-within { border-color: var(--accent, var(--red)); }
-.from-sender-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: color-mix(in srgb, var(--accent, var(--red)) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent, var(--red)) 35%, transparent);
-  color: var(--accent, var(--red));
-  border-radius: 999px;
-  padding: 2px 4px 2px 8px;
-  font-size: 11px;
-  font-weight: 500;
-  max-width: 60%;
-  flex-shrink: 0;
-}
-.from-sender-chip-name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 160px;
-}
-.from-sender-chip-x {
-  background: none;
-  border: none;
-  color: inherit;
-  cursor: pointer;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  padding: 0;
-  font-size: 18px;
-  line-height: 0.55;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0.7;
-  position: relative;
-  top: -4px;
-  transition: opacity 0.12s, background 0.12s;
-}
-.from-sender-chip-x:hover {
-  opacity: 1;
-  background: color-mix(in srgb, var(--accent, var(--red)) 22%, transparent);
-}
-.from-sender-search {
-  flex: 1;
-  min-width: 80px;
-  background: none;
-  border: none;
-  color: var(--fg);
-  font-family: inherit;
-  font-size: 12px;
-  padding: 4px 4px;
-  outline: none;
-}
-
-.from-sender-mode-note {
-  font-size: 9px;
-  opacity: 0.5;
-  margin-top: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-.email-card-reader.from-sender-open .email-reader-body { padding-right: 292px; }
-@media (max-width: 768px) {
-  .from-sender-panel { width: 100%; }
-  .email-card-reader.from-sender-open .email-reader-body { padding-right: 0; visibility: hidden; }
-}
-/* Force any phone/sms/date/address auto-link to inherit the body color so
-   numbers don't render as bright-blue browser-default text inside email
-   content. format-detection in <head> turns off detection on iOS, but some
-   mail clients ship pre-wrapped tel: links — those still need taming. */
-.email-reader-body a[href^="tel:"],
-.email-reader-body a[href^="sms:"],
-.email-reader-body a[x-apple-data-detectors],
-.email-bubble-body a[href^="tel:"],
-.email-bubble-body a[href^="sms:"],
-.email-bubble-body a[x-apple-data-detectors],
-.email-thread-turn-body a[href^="tel:"],
-.email-thread-turn-body a[href^="sms:"],
-.email-thread-turn-body a[x-apple-data-detectors] {
-  color: inherit !important;
-  text-decoration: none !important;
-  pointer-events: auto;
-}
-.email-reader-body a,
-.email-bubble-body a,
-.email-thread-turn-body a {
-  color: var(--accent-primary, var(--red));
-  text-decoration: underline;
-  overflow-wrap: anywhere;
-  word-break: normal;
-  cursor: pointer;
-}
-.email-reader-body a:hover,
-.email-bubble-body a:hover,
-.email-thread-turn-body a:hover { opacity: 0.8; }
-/* Summary block — same band chrome as Attachments / Signature / Earlier-
-   thread (no accent tint, no rounded corners, no leading star icon). The
-   only difference is the label, so all collapsible sections in the email
-   reader look uniform. */
-.email-summary-panel {
-  margin: 0 0 12px 0;
-  padding: 10px 12px;
-  background: color-mix(in srgb, var(--accent-primary, var(--red)) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-primary, var(--red)) 30%, transparent);
-  border-radius: 6px;
-}
-.email-summary-header {
-  display: flex; align-items: center; gap: 5px;
-  font-size: 10px; font-weight: 600; text-transform: uppercase;
-  color: var(--accent-primary, var(--red)); opacity: 0.85;
-  margin-bottom: 6px; letter-spacing: 0.4px;
-}
-.email-summary-content {
-  font-size: 12px; line-height: 1.5; color: var(--fg); white-space: pre-wrap;
-}
-/* Click-to-fold: tap the summary header to collapse/expand. The chevron
-   flips when collapsed, the content hides + the panel's bottom margin
-   tightens so a folded summary doesn't take up vertical space. */
-.email-summary-toggle { cursor: pointer; user-select: none; }
-.email-summary-toggle:hover { opacity: 1; }
-.email-summary-panel.collapsed { padding-bottom: 6px; margin-bottom: 6px; }
-.email-summary-panel.collapsed .email-summary-header { margin-bottom: 0; }
-.email-summary-panel.collapsed .email-summary-content { display: none; }
-.email-summary-panel.collapsed .email-summary-chevron { transform: rotate(-90deg); }
-
-/* Foldable attachments — same fold-on-click UX as the summary panel. */
-.email-reader-atts-wrap {
-  display: flex; flex-direction: column;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-.email-reader-atts-header {
-  display: flex; align-items: center; gap: 5px;
-  padding: 6px 14px;
-  font-size: 10px; font-weight: 600; text-transform: uppercase;
-  color: var(--fg); opacity: 0.7;
-  cursor: pointer; user-select: none;
-  letter-spacing: 0.4px;
-}
-.email-reader-atts-wrap > .email-reader-atts {
-  border-bottom: none !important;
-}
-.email-reader-atts-wrap.collapsed > .email-reader-atts { display: none; }
-.email-reader-atts-wrap.collapsed .email-summary-chevron { transform: rotate(-90deg); }
-
-/* Quote fold = neutral full-width band (matches attachments header). */
-.email-quote-fold {
-  margin: 0 -14px;
-  padding: 0;
-  border: 0;
-  border-top: 1px solid var(--border) !important;
-  border-radius: 0;
-  outline: 0 !important;
-  box-shadow: none !important;
-  /* Neutralise any rich-mail HTML that injects a yellow / colored bg
-     or border onto blockquote ancestors. */
-  background: transparent !important;
-}
-/* Same neutralisation for any element nested inside the fold (the inner
-   blockquote, paragraphs, divs from the original message). Yellow outlines
-   in Outlook-style mails almost always come from inline border-color or
-   box-shadow on these. */
-.email-quote-fold *,
-.email-quote-fold *::before,
-.email-quote-fold *::after {
-  outline-color: transparent !important;
-  box-shadow: none !important;
-}
-.email-quote-fold blockquote,
-.email-quote-fold blockquote[type="cite"],
-.email-quote-fold table,
-.email-quote-fold div {
-  border-color: var(--border) !important;
-  /* Override the .msg blockquote rule that sets a colored left border via
-     var(--hl-function) — that's where the "yellow" outline was coming from. */
-  border-left-color: var(--border) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-}
-/* JS marks the last .email-quote-fold in each email body with this class,
-   so it's the only one that gets rounded bottom corners. Avoids :has()
-   browser-support quirks. */
-.email-quote-fold.last-fold {
-  border-radius: 0 0 8px 8px;
-  overflow: hidden;
-}
-/* ── Threaded reply turns (recursive parser) ── */
-.email-thread-turn-body {
-  padding: 8px 14px 4px;
-  font-size: 12px;
-  line-height: 1.45;
-}
-/* Nested turns indent slightly + get their own card outline so the
-   reply hierarchy is obvious at a glance. */
-.email-thread-turn-body .email-thread-turn {
-  margin: 8px 0 4px;
-  margin-left: 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--fg) 2%, transparent);
-}
-.email-thread-turn-body .email-thread-turn .email-fold-summary {
-  padding: 5px 10px;
-}
-.email-thread-turn-body .email-thread-turn .email-thread-turn-body {
-  padding: 6px 10px 2px;
-  font-size: 11px;
-}
-/* The original blockquote's left stripe is redundant when each turn is
-   already a card — drop it inside thread bodies. */
-.email-thread-turn-body blockquote {
-  border-left: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-}
-/* Flatten the inner blockquote: no rounded corners, no yellow tint
-   inherited from rich-mail HTML. Subtle left border + neutral bg. */
-.email-quote-fold blockquote {
-  margin: 0;
-  padding: 8px 12px;
-  border: 0;
-  border-left: 2px solid var(--border);
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: inherit;
-}
-/* "From … · Date …" chip appended to the summary line */
-.email-fold-summary-meta {
-  margin-left: 6px;
-  font-size: 10px;
-  font-weight: 500;
-  text-transform: none;
-  letter-spacing: 0;
-  opacity: 0.55;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-/* Sender name is the primary affordance — slightly larger and not all-caps so
-   "From: Sam" feels like a click target on the person, not a section label. */
-.email-fold-summary-name {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: none;
-  letter-spacing: 0.1px;
-  color: var(--fg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-.email-quote-fold .email-fold-summary {
-  display: flex; align-items: center; gap: 5px;
-  padding: 6px 14px;
-  cursor: pointer; list-style: none;
-  font-size: 10px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.4px;
-  /* Force neutral page colors regardless of any rich-mail HTML wrapping us */
-  color: var(--fg) !important;
-  background: transparent !important;
-  background-color: transparent !important;
-  text-shadow: none !important;
-  font-style: normal !important;
-  opacity: 0.7;
-  user-select: none;
-  border-radius: 0;
-}
-.email-quote-fold .email-fold-summary > * {
-  /* Prevent inline-color attrs on summary children (icon SVGs, meta span)
-     from picking up a forced color from ancestor email HTML. */
-  color: inherit !important;
-  background: transparent !important;
-}
-.email-quote-fold .email-fold-summary::-webkit-details-marker,
-.email-quote-fold .email-fold-summary::marker { display: none; content: none; }
-.email-quote-fold .email-fold-summary { list-style: none; list-style-type: none; }
-.email-quote-fold .email-fold-summary:hover { opacity: 1; }
-.email-quote-fold[open] .email-summary-chevron { transform: rotate(180deg); }
-.email-quote-fold[open] > *:not(summary) {
-  padding: 8px 14px 12px 14px;
-  border-top: 1px solid var(--border);
-}
-
-/* Signature fold = clean full-width band like the attachments header. No
-   accent overlay, no rounded corners — neutral chrome so it doesn't look
-   like the AI Summary panel. */
-.email-sig-fold {
-  margin: 8px 0 0;
-  padding: 0;
-  border: 0;
-  border-top: 1px dashed color-mix(in srgb, var(--fg) 18%, transparent);
-  background: transparent;
-  border-radius: 0;
-}
-.email-sig-fold .email-fold-summary {
-  display: flex; align-items: center; gap: 5px;
-  padding: 4px 0;
-  cursor: pointer;
-  list-style: none; list-style-type: none;
-  font-size: 9.5px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: var(--fg); opacity: 0.55;
-  user-select: none;
-}
-/* Suppress the global `summary::before { content: '▶' }` rule from
-   leaking the chevron-emoji onto our header — we use the trailing SVG
-   chevron only. */
-.email-sig-fold .email-fold-summary::before,
-.email-quote-fold .email-fold-summary::before { content: none !important; }
-.email-sig-fold .email-fold-summary::-webkit-details-marker,
-.email-sig-fold .email-fold-summary::marker { display: none; content: none; }
-.email-sig-fold .email-fold-summary:hover { opacity: 1; }
-.email-sig-fold[open] .email-summary-chevron { transform: rotate(180deg); }
-.email-sig-fold[open] > *:not(summary) {
-  padding: 6px 0 0;
-  border-top: 0;
-  font-size: 11px; line-height: 1.45;
-  color: color-mix(in srgb, var(--fg) 75%, transparent);
-  white-space: pre-wrap;
-}
-
-/* ── Chat-bubble layout for email threads ──
-   Each parsed turn becomes a bubble. The active account's outgoing
-   replies align right (mine); everyone else aligns left (theirs).
-   Bubbles read top→bottom oldest→newest, like a chat. */
-.email-bubbles {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 4px 0 8px;
-  margin: 0 -2px;
-}
-.email-bubble-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-}
-.email-bubble-row.email-bubble-mine {
-  flex-direction: row-reverse;
-  justify-content: flex-start;
-}
-.email-bubble-row.email-bubble-theirs {
-  /* Avatar lives at the END of the row (right side) so the bubble has
-     the full left edge to start from — gives bigger reading width and
-     a cleaner left margin. */
-  flex-direction: row-reverse;
-  justify-content: flex-end;
-}
-.email-bubble {
-  flex: 0 1 auto;
-  max-width: 90%;
-  min-width: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  font-size: 12.5px;
-  line-height: 1.5;
-  word-wrap: break-word;
-  overflow-wrap: anywhere;
-  overflow: hidden;
-}
-.email-bubble-mine .email-bubble {
-  background: color-mix(in srgb, var(--bubble-accent, var(--fg)) 10%, var(--bg));
-  border-color: color-mix(in srgb, var(--bubble-accent, var(--border)) 35%, var(--border));
-  border-radius: 14px 14px 4px 14px;
-}
-.email-bubble-theirs .email-bubble {
-  background: color-mix(in srgb, var(--bubble-accent, var(--fg)) 5%, var(--panel));
-  border-color: color-mix(in srgb, var(--bubble-accent, var(--border)) 25%, var(--border));
-  border-radius: 14px 14px 14px 4px;
-}
-.email-bubble-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 10.5px;
-  margin-bottom: 4px;
-  opacity: 0.7;
-  min-width: 0;
-}
-.email-bubble-mine .email-bubble-head { justify-content: flex-end; }
-.email-bubble-author {
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 50ch;
-}
-.email-bubble-date {
-  opacity: 0.7;
-  font-weight: 400;
-  white-space: nowrap;
-}
-.email-bubble-body {
-  white-space: normal;
-  /* Reader-controlled typography — override sender's inline styles AND
-     attribute-based sizing (<font size>, <big>, <small>, h1..h6). Weight
-     and italics still pass through for emphasis. */
-  font-family: inherit;
-  font-size: var(--email-body-size, 13.5px);
-  line-height: 1.5;
-}
-.email-bubble-body *:not(code):not(pre):not(kbd):not(samp) {
-  font-family: inherit !important;
-  font-size: inherit !important;
-  line-height: inherit !important;
-}
-/* Heading tags carry browser-default font-size multipliers that bypass
-   `font-size: inherit` when an inline style was set; pin them too. */
-.email-bubble-body h1,
-.email-bubble-body h2,
-.email-bubble-body h3,
-.email-bubble-body h4,
-.email-bubble-body h5,
-.email-bubble-body h6,
-.email-bubble-body big,
-.email-bubble-body small,
-.email-bubble-body font {
-  font-size: inherit !important;
-  line-height: inherit !important;
-}
-.email-bubble-body img {
-  max-width: 100%;
-  height: auto;
-}
-/* Sender HTML often wraps content in a fixed-width <div style="width:600px">
-   or <table width="600">. Override so content fills the reader's available
-   width — otherwise resizing the email window doesn't reflow anything. */
-.email-bubble-body,
-.email-bubble-body * {
-  max-width: 100% !important;
-}
-.email-bubble-body div[style*="width"],
-.email-bubble-body table[width],
-.email-bubble-body table {
-  width: 100% !important;
-  box-sizing: border-box !important;
-}
-.email-bubble-body blockquote {
-  border-left: 2px solid var(--border) !important;
-  margin: 4px 0 !important;
-  padding: 4px 10px !important;
-  background: transparent !important;
-  border-radius: 0 !important;
-  color: inherit;
-}
-.email-bubble-body table {
-  max-width: 100%;
-}
-.email-bubble-avatar {
-  flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  /* Per-sender color set inline (`style="background:hsl(...)"`); this
-     fallback only kicks in when JS hasn't assigned one. */
-  background: color-mix(in srgb, var(--fg) 14%, transparent);
-  color: #fff;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  user-select: none;
-}
-/* Sig folds inside a bubble: tone down — no full-bleed band, since the
-   bubble already provides the chrome. */
-.email-bubble-body .email-sig-fold {
-  margin: 8px 0 0;
-  border-top: 1px dashed var(--border);
-}
-.email-bubble-body .email-sig-fold .email-fold-summary,
-.email-bubble-body .email-quote-fold .email-fold-summary {
-  padding: 4px 0;
-}
-.email-bubble-body .email-sig-fold[open] > *:not(summary),
-.email-bubble-body .email-quote-fold[open] > *:not(summary) {
-  padding: 6px 0 0;
-  border-top: 0;
-}
-@media (max-width: 600px) {
-  .email-bubble { max-width: 96%; }
-  .email-bubble-avatar { display: none; }
-}
-
-/* ── Schedule Send modal ── */
-.schedule-send-body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 16px 18px 12px;
-}
-.schedule-send-label {
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-  color: var(--fg);
-  opacity: 0.55;
-  margin-top: 6px;
-}
-.schedule-send-label:first-child { margin-top: 0; }
-.schedule-send-presets {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-bottom: 4px;
-}
-.schedule-send-presets .memory-toolbar-btn {
-  padding: 5px 10px 11px;
-  font-size: 12px;
-  justify-content: center;
-  line-height: 1;
-}
-.schedule-send-confirm svg {
-  width: 12px;
-  height: 12px;
-  vertical-align: -1px;
-  margin-right: 6px;
-}
-.schedule-send-datetime {
-  font-size: 13px;
-  padding: 8px 10px;
-  background: var(--bg);
-  color: var(--fg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  outline: none;
-  font-family: inherit;
-  width: 100%;
-  box-sizing: border-box;
-}
-.schedule-send-datetime:focus {
-  border-color: var(--hl-function);
-}
-.schedule-send-footer {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 18px 14px;
-  border-top: 1px solid var(--border);
-  margin-top: 4px;
-}
-.schedule-send-confirm {
-  background: var(--accent-primary, var(--red)) !important;
-  color: #fff !important;
-  border-color: var(--accent-primary, var(--red)) !important;
-}
-.schedule-send-confirm:hover {
-  background: color-mix(in srgb, var(--accent-primary, var(--red)) 85%, white) !important;
-}
-
-/* Senders embed inline colors in their HTML that clash with the app's
-   theme (black text in dark mode, white backgrounds, yellow highlights,
-   etc.). Force theme colors on every descendant of the rendered body so
-   emails inherit the user's chosen palette regardless of what the
-   sender's mail client emits. */
-.email-reader-body *,
-.email-bubble-body * {
-  color: var(--fg) !important;
-  -webkit-text-fill-color: currentColor !important;
-  background-color: transparent !important;
-  background-image: none !important;
-}
-.email-reader-body a,
-.email-bubble-body a,
-.email-thread-turn-body a {
-  color: var(--hl-function) !important;
-}
-.email-reader-body a[href^="tel:"],
-.email-reader-body a[href^="sms:"],
-.email-reader-body a[href^="x-apple-data-detectors:"],
-.email-reader-body a[x-apple-data-detectors],
-.email-bubble-body a[href^="tel:"],
-.email-bubble-body a[href^="sms:"],
-.email-bubble-body a[href^="x-apple-data-detectors:"],
-.email-bubble-body a[x-apple-data-detectors],
-.email-thread-turn-body a[href^="tel:"],
-.email-thread-turn-body a[href^="sms:"],
-.email-thread-turn-body a[href^="x-apple-data-detectors:"],
-.email-thread-turn-body a[x-apple-data-detectors] {
-  color: inherit !important;
-  -webkit-text-fill-color: currentColor !important;
-  text-decoration: none !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  -webkit-background-clip: border-box !important;
-  background-clip: border-box !important;
 }
 
 /* Prefer local/system emoji fonts; avoid remote font providers. */
@@ -28691,17 +26467,7 @@ button .spinner-whirlpool {
   overflow: auto;
 }
 
-/* Email documents override: use colored system emoji in compose. */
-.doc-editor-textarea.email-mode,
-#doc-editor-code.email-mode,
-#doc-editor-code.email-mode .doc-editor-highlight,
-#doc-editor-code.email-mode .doc-editor-textarea {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif,
-               "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla" !important;
-  font-variant-emoji: emoji;
-}
-
-/* Single-layer rendering for ALL documents (not just email): the highlight
+/* Single-layer rendering for ALL documents: the highlight
    overlay (<pre> with hljs spans) and the transparent textarea use two
    different rendering paths internally — the textarea uses the browser's
    native form line-breaker, the overlay uses CSS line-breaking — and they
@@ -28711,16 +26477,14 @@ button .spinner-whirlpool {
    the live editor (rendered markdown preview / chat output still has it).
    The caret is now glued to the typed text by definition since both are
    rendered by the same element. */
-.doc-editor-highlight,
-#doc-editor-code.email-mode .doc-editor-highlight {
+.doc-editor-highlight {
   display: none !important;
 }
 /* Find bar is open: float the highlight overlay ON TOP of the
    textarea with transparent background + transparent text, so only
    the solid <mark.doc-find-mark> spans are visible. pointer-events
    off so clicks still go through to the textarea below. */
-body.doc-find-active .doc-editor-highlight,
-body.doc-find-active #doc-editor-code.email-mode .doc-editor-highlight {
+body.doc-find-active .doc-editor-highlight {
   display: block !important;
   z-index: 5 !important;
   background: transparent !important;
@@ -28742,8 +26506,7 @@ body.doc-find-active mark.doc-find-mark.current {
   box-shadow: 0 0 0 2px var(--fg) !important;
   outline: 1px solid var(--fg) !important;
 }
-.doc-editor-textarea,
-#doc-editor-code.email-mode .doc-editor-textarea {
+.doc-editor-textarea {
   color: var(--fg) !important;
   caret-color: var(--fg) !important;
   z-index: 1;
@@ -28785,128 +26548,8 @@ body.doc-find-active mark.doc-find-mark.current {
 .emoji-picker-item:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .emoji-picker-item svg { width: 16px; height: 16px; }
 
-.email-avatar {
-  width: 28px; height: 28px; border-radius: 50%; background: var(--accent, #4a9eff);
-  color: #fff; display: flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 600; flex-shrink: 0; margin-top: 1px;
-}
-.email-item-content { flex: 1; min-width: 0; overflow: hidden; }
-.email-item-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.email-sender { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.email-sender-clickable { cursor: pointer; }
-.email-sender-clickable:hover { text-decoration: underline; }
-.email-filter-chip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin: 4px 8px 6px;
-  padding: 4px 8px;
-  border-radius: 12px;
-  font-size: 11px;
-  background: color-mix(in srgb, var(--accent, var(--red)) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent, var(--red)) 40%, transparent);
-  color: var(--fg);
-}
-.email-filter-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.email-filter-chip-clear {
-  background: none;
-  border: none;
-  color: inherit;
-  cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
-  padding: 0 2px;
-  opacity: 0.6;
-}
-.email-filter-chip-clear:hover { opacity: 1; }
-.email-date { font-size: 10px; opacity: 0.5; white-space: nowrap; flex-shrink: 0; }
-.email-subject { font-size: 11px; opacity: 0.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
-.email-tags { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: middle; }
-.email-tag {
-  display: inline-block;
-  font-size: 9px;
-  line-height: 1;
-  padding: 2px 5px;
-  border-radius: 8px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  background: rgba(127, 127, 127, 0.18);
-  color: var(--fg);
-}
-.email-tag-work { background: rgba(96, 165, 250, 0.22); color: #60a5fa; }
-.email-tag-personal { background: rgba(74, 222, 128, 0.22); color: #4ade80; }
-.email-tag-finance { background: rgba(250, 204, 21, 0.22); color: #facc15; }
-.email-tag-bills { background: rgba(251, 146, 60, 0.22); color: #fb923c; }
-.email-tag-receipt { background: rgba(251, 146, 60, 0.22); color: #fb923c; }
-.email-tag-travel { background: rgba(167, 139, 250, 0.22); color: #a78bfa; }
-.email-tag-newsletter { background: rgba(148, 163, 184, 0.22); color: #94a3b8; }
-.email-tag-promo,
-.email-tag-marketing { background: rgba(244, 114, 182, 0.22); color: #f472b6; }
-.email-tag-notification { background: rgba(148, 163, 184, 0.22); color: #94a3b8; }
-.email-tag-security { background: rgba(248, 113, 113, 0.22); color: #f87171; }
-.email-tag-urgent { background: color-mix(in srgb, var(--color-error, #e06c75) 25%, transparent); color: var(--color-error, #e06c75); font-weight: 600; }
-.email-tag-reply-soon { background: rgba(240, 173, 78, 0.22); color: #f0ad4e; }
-.email-tag-social { background: rgba(56, 189, 248, 0.22); color: #38bdf8; }
-.email-tag-shopping { background: rgba(236, 72, 153, 0.22); color: #ec4899; }
-.email-tag-calendar { background: rgba(167, 139, 250, 0.22); color: #a78bfa; }
-.email-menu-wrap { position: relative; flex-shrink: 0; }
-.email-menu-btn {
-  background: none; border: none; color: var(--fg); opacity: 0; cursor: pointer;
-  padding: 4px; transition: opacity 0.15s;
-  position: relative; top: 0px;
-}
-.email-dropdown {
-  position: absolute; right: 0; top: 100%; z-index: 9999;
-  min-width: 120px; background: var(--bg); border: 1px solid var(--border);
-  border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); padding: 4px 0;
-}
-.email-loading { padding: 16px; text-align: center; font-size: 12px; opacity: 0.5; }
-.email-load-more { padding: 8px; text-align: center; }
-.email-load-more-btn {
-  background: transparent; border: 1px solid var(--border); border-radius: 4px;
-  color: var(--fg); padding: 4px 12px; font-size: 11px; cursor: pointer;
-}
-.email-load-more-btn:hover { background: var(--hover-bg, rgba(255,255,255,0.05)); }
-.email-spinner {
-  display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255,255,255,0.3);
-  border-top-color: #fff; border-radius: 50%; animation: email-spin 0.6s linear infinite;
-  vertical-align: middle; margin-right: 4px;
-}
-@keyframes email-spin { to { transform: rotate(360deg); } }
-
-/* Email section doesn't collapse — hide the auto-injected chevron */
-#email-section .section-collapse-btn { display: none !important; }
-
-/* Compose + button: show on section hover, spin on button hover */
-#email-compose-btn {
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-#email-section:hover #email-compose-btn {
-  opacity: 0.7;
-}
-#email-compose-btn:hover {
-  opacity: 1 !important;
-  background: none !important;
-}
-#email-compose-btn svg {
-  width: 11px;
-  height: 11px;
-  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-#email-compose-btn .list-item-plus-label {
-  top: calc(50% - 0.5px);
-  color: var(--fg);
-  font-size: 10px;
-}
-#email-compose-btn:hover svg {
-  transform: rotate(180deg) scale(1.15);
-}
-
-/* Library row "+" — identical to the email compose "+": hidden until the row
-   is hovered, no accent box, and the same rotate-in animation. */
+/* Library row "+" — hidden until the row is hovered, no accent box,
+   with a rotate-in animation. */
 #library-new-doc-btn {
   opacity: 0;
   transition: opacity 0.15s ease;
@@ -28928,27 +26571,6 @@ body.doc-find-active mark.doc-find-mark.current {
   transform: rotate(180deg) scale(1.15);
 }
 
-/* Satisfying send effect: email slides out to the right and fades */
-.email-send-fx {
-  animation: email-send-slide 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-  pointer-events: none;
-}
-@keyframes email-send-slide {
-  0% {
-    transform: translateX(0);
-    opacity: 1;
-    filter: blur(0);
-  }
-  60% {
-    filter: blur(1px);
-  }
-  100% {
-    transform: translateX(110%);
-    opacity: 0;
-    filter: blur(3px);
-  }
-}
-
 /* MD toolbar attach button — matches other toolbar buttons */
 .md-toolbar-attach-btn {
   background: none; border: none; color: var(--fg); opacity: 0.35;
@@ -28958,7 +26580,7 @@ body.doc-find-active mark.doc-find-mark.current {
 }
 .md-toolbar-attach-btn:hover { opacity: 1; }
 
-/* Email reader icon buttons — vertical icon + label stack. */
+/* Reader icon buttons — vertical icon + label stack. */
 .memory-toolbar-btn.reader-icon-btn {
   width: 48px;
   height: 44px;
@@ -28992,7 +26614,7 @@ body.doc-find-active mark.doc-find-mark.current {
 }
 /* Cookbook Serve dropdown triggers (the cached-model kebab + the saved-config
    arrow) — accent-colored to signal they open a menu, with a filled tint when
-   their dropdown is open. Matches the email reader More button pattern. */
+   their dropdown is open. Matches the toggle states elsewhere. */
 .hwfit-cached-menu-btn,
 .cookbook-saved-arrow {
   color: var(--accent, var(--red));
@@ -29014,7 +26636,6 @@ body.doc-find-active mark.doc-find-mark.current {
    easier to land on by touch. The inline `top:` set by the menu code is
    preserved; we only override the horizontal axis. */
 @media (max-width: 768px) {
-  .email-card-dropdown,
   .cookbook-saved-menu,
   .cookbook-dep-menu {
     left: 50% !important;
@@ -29044,232 +26665,23 @@ body.doc-find-active mark.doc-find-mark.current {
 .hwfit-serve-copy.hwfit-serve-cancel:hover {
   background: color-mix(in srgb, var(--color-danger, #e06c75) 14%, transparent);
 }
-/* Email modal title unread badge — small accent pill next to "Email". */
-.email-lib-unread-badge {
-  display: inline-block;
-  font-size: 0.55em;
-  font-weight: 700;
-  background: var(--accent-primary, var(--red));
-  color: var(--bg, #1a1a1a);
-  border-radius: 9px;
-  padding: 1px 7px;
-  margin-left: 8px;
-  vertical-align: 2px;
-  line-height: 1.3;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-}
-.email-lib-unread-badge:hover { filter: brightness(1.08); }
-#email-lib-modal.email-lib-unread-active .doclib-modal-content {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent, var(--red)) 22%, transparent),
-    0 0 18px color-mix(in srgb, var(--accent, var(--red)) 18%, transparent),
-    var(--shadow-lg, 0 18px 50px rgba(0, 0, 0, 0.35));
-}
-#email-lib-modal .email-lib-header-actions .minimize-btn {
-  position: relative;
-  left: 6px;
-}
-/* Per-card prev/next nav — only visible on the currently expanded card,
-   sits at the right of the title row next to the done check. */
-.email-card-nav-arrows {
-  display: none;
-  margin-left: auto;
-  gap: 2px;
-  flex-shrink: 0;
-  align-items: center;
-  position: relative;
-  top: -3px;
-  left: 19px;
-}
-.doclib-card.email-card-expanded .email-card-nav-arrows {
-  display: inline-flex;
-}
-.email-card-header-menu {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: none;
-  color: var(--fg);
-  opacity: 0.65;
-  cursor: pointer;
-  position: relative;
-  top: -3px;
-  transition: opacity 0.12s, background 0.12s;
-}
-.doclib-card.email-card-expanded .email-card-header-menu {
-  display: inline-flex;
-}
-.email-card-header-menu:hover {
-  opacity: 1;
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-}
-.email-card-nav-btn {
-  background: none;
-  border: none;
-  color: var(--fg);
-  opacity: 0.65;
-  cursor: pointer;
-  padding: 6px 8px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 0.12s, background 0.12s;
-}
-.email-card-nav-btn:hover {
-  opacity: 1;
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-}
-.email-card-nav-btn:disabled {
-  opacity: 0.25;
-  cursor: default;
-  pointer-events: none;
+
+/* Documents footer — X + Undo stay on the LEFT, Copy/Export group pushed
+   to the RIGHT. */
+#doc-actions-footer {
+  justify-content: flex-start;
 }
 
-/* ── Email document editor ── */
-.doc-email-header {
-  display: flex; flex-direction: column; gap: 6px; padding: 10px 12px;
-  border-bottom: 1px solid var(--border); background: var(--bg); flex-shrink: 0;
-}
-.doc-email-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-height: 0;
-}
-.doc-email-collapse-btn {
-  width: 100%;
-  min-height: 24px;
-  display: none;
-  align-items: center;
-  gap: 7px;
-  padding: 2px 4px 3px;
-  border: none;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-  opacity: 0.72;
-  text-align: left;
-}
-.doc-email-collapse-btn:hover { opacity: 1; color: var(--accent, var(--red)); }
-.doc-email-collapse-btn svg {
-  flex-shrink: 0;
-  opacity: 0.65;
-  transition: transform 0.14s ease;
-}
-.doc-email-collapse-summary {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: 0.74;
-}
-.doc-email-header:not(.doc-email-header-collapsed) .doc-email-collapse-summary {
-  opacity: 0.45;
-}
-.doc-email-header.doc-email-header-collapsed {
-  gap: 0;
-  padding-top: 5px;
-  padding-bottom: 5px;
-}
-.doc-email-header.doc-email-header-collapsed .doc-email-fields {
-  display: none;
-}
-.doc-email-header.doc-email-header-collapsed .doc-email-collapse-btn svg {
-  transform: rotate(180deg);
-}
-.email-field { display: flex; align-items: center; gap: 8px; position: relative; }
-.email-field label { font-size: 11px; font-weight: 600; color: var(--fg); opacity: 0.5; min-width: 50px; text-align: right; flex-shrink: 0; }
-.email-field input {
-  flex: 1; width: 100%; background: transparent; border: 1px solid var(--border); border-radius: 4px;
-  padding: 5px 8px; font-size: 13px; font-family: inherit; color: var(--fg); outline: none;
-  min-width: 0;
-}
-.email-field input:focus { border-color: var(--accent, #4a9eff); }
-@container docpane (max-width: 460px) {
-  .doc-email-header .email-field {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 3px;
-    align-items: stretch;
-  }
-  .doc-email-header .email-field label {
-    min-width: 0;
-    text-align: left;
-  }
-  .doc-email-header .email-field input {
-    width: 100%;
-  }
-}
-/* Cc toggle and attach button are absolute so they don't steal width from the To input */
-.email-field .email-cc-toggle {
-  position: absolute; right: 6px; top: calc(50% + 4px); transform: translateY(-50%);
-  z-index: 2;
-}
-@media (min-width: 769px) {
-  .email-field .email-cc-toggle {
-    top: calc(50% + 4px);
-  }
-}
-.email-field input { padding-right: 60px; }
-.email-field #doc-email-cc, .email-field #doc-email-bcc, .email-field #doc-email-subject { padding-right: 8px; }
-
-.doc-email-actions {
+/* Doc-actions footer (Copy / Export split button). */
+.doc-footer-actions {
   display: flex; gap: 8px; justify-content: flex-end; padding: 10px 14px;
   border-top: 1px solid var(--border); background: var(--bg); flex-shrink: 0;
   align-items: center;
 }
-/* Documents footer — X + Undo stay on the LEFT, Copy/Export group pushed
-   to the RIGHT. Email composer keeps its original flex-end layout. */
-#doc-actions-footer {
-  justify-content: flex-start;
-}
-#doc-actions-footer .email-send-split {
+#doc-actions-footer .doc-footer-split {
   margin-left: auto;
 }
-/* WYSIWYG email body — what the recipient sees, edited in place. */
-.doc-email-richbody {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 12px 16px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--fg);
-  background: var(--bg);
-  outline: none;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-}
-.doc-email-richbody:empty::before {
-  content: "Write your email\2026";
-  opacity: 0.4;
-  pointer-events: none;
-}
-.doc-email-richbody a { color: var(--accent, #4af); }
-.doc-email-richbody blockquote {
-  margin: 6px 0; padding-left: 10px;
-  border-left: 3px solid var(--border); opacity: 0.8;
-}
-.doc-email-richbody h1, .doc-email-richbody h2, .doc-email-richbody h3 { margin: 0.4em 0; }
-.doc-email-richbody p { margin: 0.5em 0; }
-.email-more-menu {
-  position: absolute; bottom: 100%; right: 0; margin-bottom: 6px;
-  min-width: 160px; background: var(--bg); border: 1px solid var(--border);
-  border-radius: 6px; box-shadow: 0 -4px 12px rgba(0,0,0,0.2); padding: 4px;
-  z-index: 100;
-}
-.email-send-btn {
+.doc-footer-btn {
   background: color-mix(in srgb, var(--accent-primary, var(--red)) 20%, transparent);
   color: var(--accent-primary, var(--red));
   border: 1px solid color-mix(in srgb, var(--accent-primary, var(--red)) 50%, transparent);
@@ -29278,207 +26690,25 @@ body.doc-find-active mark.doc-find-mark.current {
   font-family: inherit; transition: all 0.15s; white-space: nowrap;
   display: inline-flex; align-items: center; gap: 6px;
 }
-/* Split send button: [ Send │ ▾ ] — the caret drops the send-options menu UP. */
-.email-send-split { position: relative; display: inline-flex; }
-.email-send-split .email-send-main {
+/* Split button: [ Copy | caret ] — the caret opens the export menu. */
+.doc-footer-split { position: relative; display: inline-flex; }
+.doc-footer-split .doc-footer-btn-main {
   border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none;
 }
-.email-send-split .email-send-caret {
+.doc-footer-split .doc-footer-btn-caret {
   border-top-left-radius: 0; border-bottom-left-radius: 0;
   padding: 0 8px; gap: 0;
-  /* its left border is the single divider between the two halves */
   border-left: 1px solid color-mix(in srgb, var(--accent-primary, var(--red)) 50%, transparent);
 }
-.email-send-split .email-send-caret svg { transition: transform 0.15s ease; }
-.email-send-split .email-send-caret[aria-expanded="true"] svg { transform: rotate(180deg); }
-.email-send-btn svg { flex-shrink: 0; }
-.email-send-btn:hover {
+.doc-footer-split .doc-footer-btn-caret svg { transition: transform 0.15s ease; }
+.doc-footer-split .doc-footer-btn-caret[aria-expanded="true"] svg { transform: rotate(180deg); }
+.doc-footer-btn svg { flex-shrink: 0; }
+.doc-footer-btn:hover {
   background: color-mix(in srgb, var(--accent-primary, var(--red)) 30%, transparent);
   border-color: var(--accent-primary, var(--red));
 }
-.email-send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.email-draft-btn {
-  background: none; border: 1px solid var(--border);
-  color: color-mix(in srgb, var(--fg) 60%, transparent);
-  border-radius: 6px;
-  padding: 0 12px; height: 28px; font-size: 11px; cursor: pointer;
-  font-family: inherit; transition: all 0.15s; white-space: nowrap;
-}
-.email-draft-btn:hover { border-color: var(--fg); color: var(--fg); }
-.email-draft-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.email-discard-btn {
-  background: transparent;
-  /* Dim the label text via color-mix instead of `opacity:0.6` on the whole
-     button — opacity multiplies through to the SVG and washes out the accent
-     X glyph. Per-element color dimming keeps the X at full accent strength. */
-  color: color-mix(in srgb, var(--fg) 60%, transparent);
-  border: 1px solid var(--border); border-radius: 6px;
-  padding: 6px 14px; font-size: 12px; cursor: pointer; font-family: inherit;
-}
-/* The ✕ glyph itself reads in accent. */
-.email-discard-btn svg { color: var(--accent-primary, var(--red)); opacity: 1; }
-.email-discard-btn:hover { opacity: 1; color: var(--red, #e55); border-color: var(--red, #e55); }
+.doc-footer-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* Compose email "more" menu button — icon only, matches draft btn height */
-#doc-email-more-btn {
-  background: none; border: 1px solid var(--border);
-  color: color-mix(in srgb, var(--fg) 60%, transparent);
-  border-radius: 6px;
-  width: 28px; height: 28px; padding: 0;
-  cursor: pointer; font-family: inherit; transition: all 0.15s;
-  display: inline-flex; align-items: center; justify-content: center;
-}
-#doc-email-more-btn:hover {
-  border-color: var(--fg); color: var(--fg);
-}
-#doc-email-more-btn svg { opacity: 0.8; }
-.email-more-wrap { display: inline-flex; }
-.email-attachments {
-  display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 0 58px;
-}
-.email-attachment-chip {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 4px 8px; font-size: 11px; background: var(--hover-bg, rgba(255,255,255,0.05));
-  border: 1px solid var(--border); border-radius: 12px; color: var(--fg);
-  text-decoration: none; cursor: pointer; transition: background 0.15s, border-color 0.15s;
-  max-width: 200px; min-width: 0;
-}
-.email-attachment-chip:hover {
-  background: color-mix(in srgb, var(--accent) 15%, transparent);
-  border-color: var(--accent);
-  /* Expand chip on hover so the full filename is revealed. Native title-
-     attribute tooltips were slow / unreliable, so we just grow the chip. */
-  max-width: 90vw;
-}
-.email-attachment-chip > span:not(.att-size) {
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  flex: 1 1 auto; min-width: 0;
-}
-.email-attachment-chip:hover > span:not(.att-size) {
-  overflow: visible;
-  text-overflow: clip;
-}
-.email-attachment-chip .att-size { opacity: 0.5; font-size: 10px; flex-shrink: 0; }
-/* "Open in editor" launch icon — same prominent style on desktop AND mobile
-   (was 24px / dim / no border on desktop, easy to miss). Accent-tinted
-   background + border makes it read as a real action. */
-.email-attachment-open {
-  display: inline-flex; align-items: center; gap: 4px;
-  height: 22px; padding: 0 9px; border-radius: 11px;
-  margin-left: 6px; flex-shrink: 0;
-  font-size: 10px; font-weight: 500; letter-spacing: 0.02em;
-  color: var(--accent-primary, var(--red));
-  background: color-mix(in srgb, var(--accent-primary, var(--red)) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-primary, var(--red)) 40%, transparent);
-  cursor: pointer; transition: background 0.1s, border-color 0.1s, color 0.1s;
-}
-.email-attachment-open svg,
-.email-attachment-open > svg {
-  width: 12px; height: 12px;
-  opacity: 0.9;
-}
-.email-attachment-open:hover {
-  background: color-mix(in srgb, var(--accent-primary, var(--red)) 22%, transparent);
-  border-color: color-mix(in srgb, var(--accent-primary, var(--red)) 70%, transparent);
-}
-.email-attachment-open-label { line-height: 1; }
-/* Collapsed chip: open button is icon-only (the labeled pill crowds the
-   small chip). Hover expands the chip and reveals the "Open" label too. */
-.email-attachment-chip:not(:hover) .email-attachment-open-label {
-  display: none;
-}
-.email-attachment-chip:not(:hover) .email-attachment-open {
-  width: 22px;
-  padding: 0;
-  justify-content: center;
-  gap: 0;
-}
-@media (max-width: 768px) {
-  .doc-email-collapse-btn {
-    background: inherit;
-  }
-  /* Mobile: keep the pill but ensure a comfortable touch target. */
-  .email-attachment-open {
-    height: 26px; padding: 0 10px;
-    min-height: 26px !important;
-  }
-  .email-attachments,
-  .email-compose-atts {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding-left: 0;
-    padding-bottom: 2px;
-  }
-  .email-attachments::-webkit-scrollbar,
-  .email-compose-atts::-webkit-scrollbar {
-    display: none;
-  }
-  /* Attachment chip body — modest minimum height so the open icon sits
-     neatly without dominating. */
-  .email-attachment-chip,
-  .email-compose-chip {
-    flex: 0 0 auto;
-    padding: 6px 8px !important;
-    min-height: 36px !important;
-  }
-  .email-compose-chip .compose-chip-name {
-    max-width: 190px;
-  }
-}
-
-/* Compose attachment chips (when sending new email) */
-.email-compose-atts {
-  display: flex; flex-wrap: wrap; gap: 6px;
-  padding: 6px 0 0 58px;
-}
-.email-compose-chip {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 4px 4px 4px 8px; font-size: 11px;
-  background: var(--hover-bg, rgba(255,255,255,0.05));
-  border: 1px solid var(--border); border-radius: 12px; color: var(--fg);
-}
-.email-compose-chip .compose-chip-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.email-compose-chip .att-size { opacity: 0.5; font-size: 10px; }
-.email-compose-chip .compose-chip-remove {
-  background: none; border: none; color: var(--fg); opacity: 0.5;
-  font-size: 16px; line-height: 1; padding: 0 4px; cursor: pointer;
-}
-.email-compose-chip .compose-chip-remove:hover { opacity: 1; color: var(--red, #e55); }
-
-.email-cc-toggle {
-  background: none; border: none; color: var(--fg);
-  opacity: 0.4; font-size: 11px; cursor: pointer;
-  padding: 4px 8px; font-family: inherit;
-}
-.email-cc-toggle:hover {
-  opacity: 1;
-  color: var(--accent, #4a9eff);
-  background: none !important;
-}
-
-@media (max-width: 768px) {
-  .doc-email-collapse-btn {
-    display: flex;
-  }
-}
-@media (min-width: 769px) {
-  #doc-email-header #doc-email-collapse-btn.doc-email-collapse-btn {
-    display: none !important;
-  }
-  #doc-email-header.doc-email-header-collapsed .doc-email-fields {
-    display: flex !important;
-  }
-}
-
-.email-autocomplete {
-  position: absolute; top: 100%; left: 58px; right: 0; z-index: 1000;
-  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.2); max-height: 240px; overflow-y: auto;
-  margin-top: 2px;
-}
 .contact-suggestion {
   display: flex; justify-content: space-between; gap: 8px;
   padding: 6px 10px; font-size: 12px; cursor: pointer;
@@ -29490,47 +26720,6 @@ body.doc-find-active mark.doc-find-mark.current {
 }
 .contact-suggestion .contact-name { font-weight: 600; color: var(--fg); }
 .contact-suggestion .contact-email { opacity: 0.6; font-size: 11px; }
-.email-ai-reply-btn {
-  background: none;
-  color: color-mix(in srgb, var(--fg) 60%, transparent);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0 12px; height: 28px; font-size: 11px; cursor: pointer;
-  font-family: inherit; transition: all 0.15s;
-  display: inline-flex; align-items: center; white-space: nowrap;
-}
-.email-ai-reply-btn:hover {
-  border-color: var(--accent, #4a9eff);
-  color: var(--accent, #4a9eff);
-}
-.email-ai-reply-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-/* Align select/new buttons in popup library toolbar */
-#email-lib-select-btn, #email-lib-refresh-btn, #email-lib-compose-btn { position: relative; top: -4px; }
-/* Select + Refresh sit slightly lower than Compose on desktop. */
-#email-lib-select-btn, #email-lib-refresh-btn { top: -2px; }
-@media (max-width: 768px) {
-  /* On mobile they're 1px higher than desktop. */
-  #email-lib-select-btn, #email-lib-refresh-btn { top: -3px; }
-}
-
-/* On mobile, the "New" (compose) button deserves a touch-friendly size
-   so it stands out from the smaller toolbar buttons next to it. Lift
-   it slightly visually with a bigger SVG, padding, and font. */
-@media (max-width: 768px) {
-  #email-lib-compose-btn {
-    padding: 8px 14px !important;
-    font-size: 13px !important;
-    min-height: 36px;
-    border-radius: 8px;
-    font-weight: 600;
-    top: -2px;
-  }
-  #email-lib-compose-btn svg {
-    width: 14px !important;
-    height: 14px !important;
-    margin-right: 5px !important;
-  }
-}
 
 /* ── Notes ── */
 /* Notes panel — body-level flex sibling of chat-container */
@@ -29747,7 +26936,6 @@ body.notes-drag-mode .note-card-pin svg {
 @media (prefers-reduced-motion: reduce) {
   body.notes-drag-mode .note-card::after { animation: none; }
 }
-
 
 /* ── Fullscreen single-note edit overlay ──────────────── */
 .note-fullscreen-overlay {
@@ -33418,12 +30606,10 @@ button.cal-add-btn.cal-add-btn-text.cal-add-btn-sm:hover .cal-add-label {
 /* Refresh button spin — driven by JS toggling .cal-syncing on the button.
    transform-box + transform-origin keep the rotation pivoted at the SVG's
    own centre so it spins in place instead of orbiting / drifting up. */
-#cal-sync svg,
-#email-lib-refresh-btn svg { display: block; transform-box: fill-box; transform-origin: 50% 50%; }
+#cal-sync svg { display: block; transform-box: fill-box; transform-origin: 50% 50%; }
 /* Brief checkmark flash after a refresh completes. Lasts ~900ms in JS;
    the small bounce + accent color give a clear "done" cue. */
-#cal-sync.cal-sync-done svg,
-#email-lib-refresh-btn.email-lib-refresh-done svg {
+#cal-sync.cal-sync-done svg {
   color: var(--accent, #2ea043);
   animation: refresh-check-pop 0.32s ease-out;
 }
@@ -33432,15 +30618,7 @@ button.cal-add-btn.cal-add-btn-text.cal-add-btn-sm:hover .cal-add-label {
   60%  { transform: scale(1.18); opacity: 1; }
   100% { transform: scale(1);    opacity: 1; }
 }
-#cal-sync.cal-syncing svg,
-#email-lib-refresh-btn.email-lib-refreshing svg { animation: spin 0.6s linear infinite; }
-.email-undone-toggle.active,
-.email-attach-toggle.active {
-  background: color-mix(in srgb, var(--accent, var(--red)) 18%, transparent);
-  border-color: color-mix(in srgb, var(--accent, var(--red)) 50%, transparent);
-  color: var(--accent, var(--red));
-  font-weight: 600;
-}
+#cal-sync.cal-syncing svg { animation: spin 0.6s linear infinite; }
 /* Hide the gallery-style reader-btn labels on desktop — only the mobile
    @media block re-displays them under each icon. Desktop keeps compact
    icon-only reader buttons. */
@@ -33454,223 +30632,7 @@ button.cal-add-btn.cal-add-btn-text.cal-add-btn-sm:hover .cal-add-label {
   opacity: 0.85;
 }
 
-/* Inline attachment-filter toggle nested inside the search input. The
-   input has padding-right:34px set inline so its text doesn't slide
-   under the button. */
-.email-search-wrap { display: flex; align-items: center; }
-/* Keep the email search input and the adjacent "Select" button identical in
-   height regardless of base-vs-mobile overrides — pin both explicitly. */
-.email-search-row .memory-search-input {
-  height: 32px;
-  min-height: 32px;
-  box-sizing: border-box;
-}
-.email-search-row .email-search-select-btn {
-  height: 32px;
-  min-height: 32px;
-  box-sizing: border-box;
-  margin-top: 6px;
-  flex-shrink: 0;
-}
-/* Select moved into the dropdown row — dock it to the right and match the
-   selects' vertical nudge (.memory-sort-select has top:3px). */
-.memory-category-filters .email-filter-select-btn,
-.memory-category-filters .email-filter-refresh-btn {
-  position: relative;
-  top: 3px;
-  flex-shrink: 0;
-}
-.memory-category-filters .email-filter-refresh-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 8px;
-}
-.memory-category-filters .email-reminders-clear-btn {
-  position: relative;
-  top: -2px;
-  flex-shrink: 0;
-}
-.email-attach-toggle-inline {
-  position: absolute !important;
-  right: 4px !important;
-  top: 50%;
-  transform: translateY(calc(-50% - 3px));
-  width: 26px !important;
-  height: 26px !important;
-  padding: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border-radius: 6px !important;
-  background: transparent !important;
-  border: none !important;
-  opacity: 0.55;
-}
-.email-attach-toggle-inline:hover {
-  opacity: 1;
-  background: color-mix(in srgb, var(--fg) 10%, transparent) !important;
-}
-.email-attach-toggle-inline.active {
-  opacity: 1;
-  background: color-mix(in srgb, var(--accent, var(--red)) 16%, transparent) !important;
-  color: var(--accent, var(--red)) !important;
-}
-/* Inline undone-toggle nested inside the search input, sits LEFT of the
-   attach toggle. Same visual treatment. */
-.email-undone-toggle-inline {
-  position: absolute !important;
-  right: 34px !important;
-  top: 50%;
-  transform: translateY(calc(-50% - 3px));
-  width: 26px !important;
-  height: 26px !important;
-  padding: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border-radius: 6px !important;
-  background: transparent !important;
-  border: none !important;
-  opacity: 0.55;
-}
-.email-reminder-toggle-inline {
-  position: absolute !important;
-  right: 64px !important;
-  top: 50%;
-  transform: translateY(calc(-50% - 3px));
-  width: 26px !important;
-  height: 26px !important;
-  padding: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border-radius: 6px !important;
-  background: transparent !important;
-  border: none !important;
-  opacity: 0.55;
-}
-.email-search-wrap.email-reminder-bell-hidden .memory-search-input {
-  padding-right: 66px !important;
-}
-.email-reminder-toggle-inline:hover {
-  opacity: 1;
-  background: color-mix(in srgb, var(--fg) 10%, transparent) !important;
-}
-.email-reminder-toggle-inline:hover svg {
-  animation: none !important;
-  transform: none !important;
-}
-.email-reminder-toggle-inline.active {
-  opacity: 1;
-  background: color-mix(in srgb, var(--accent, var(--red)) 16%, transparent) !important;
-  color: var(--accent, var(--red)) !important;
-}
-.email-undone-toggle-inline:hover {
-  opacity: 1;
-  background: color-mix(in srgb, var(--fg) 10%, transparent) !important;
-}
-.email-undone-toggle-inline.active {
-  opacity: 1;
-  background: color-mix(in srgb, var(--accent, var(--red)) 16%, transparent) !important;
-  color: var(--accent, var(--red)) !important;
-}
-/* Round (circular) toggles in the search bar, matching the app's default icon
-   buttons. Always fully visible (not dimmed until hover). */
-.email-attach-toggle-inline,
-.email-undone-toggle-inline,
-.email-reminder-toggle-inline { border-radius: 50% !important; opacity: 1 !important; }
-/* Mobile: enlarge the icons inside the inline search-bar toggles
-   (done / attachment / reminders) — buttons themselves stay the same,
-   only the SVG glyph scales up so it's tappable + visible. */
-@media (max-width: 768px) {
-  .email-attach-toggle-inline svg,
-  .email-undone-toggle-inline svg,
-  .email-reminder-toggle-inline svg,
-  .email-filter-refresh-btn svg {
-    width: 15px !important;
-    height: 15px !important;
-  }
-}
-.email-attach-toggle:not(.email-attach-toggle-inline):hover svg {
-  animation: email-undone-jiggle 0.45s ease-in-out;
-  transform-origin: 50% 50%;
-}
-@keyframes email-undone-jiggle {
-  0%   { transform: rotate(0deg); }
-  20%  { transform: rotate(-14deg); }
-  40%  { transform: rotate(10deg); }
-  60%  { transform: rotate(-6deg); }
-  80%  { transform: rotate(3deg); }
-  100% { transform: rotate(0deg); }
-}
-.email-undone-toggle:not(.email-undone-toggle-inline):hover svg,
-.email-compose-jiggle:hover svg {
-  animation: email-undone-jiggle 0.45s ease-in-out;
-  transform-origin: 50% 50%;
-}
-.email-accounts-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 0 6px;
-}
-.email-accounts-row .doclib-desc { flex-shrink: 0; }
-/* Only the direct-child compose button gets pushed right; nested chips
-   inside #email-lib-accounts pack to the left as normal flex items. */
-.email-accounts-row > .memory-toolbar-btn { flex-shrink: 0; margin-left: auto; }
-#email-lib-accounts { justify-content: flex-start; }
-.email-accounts-loading-whirlpool {
-  width: 14px;
-  height: 14px;
-  margin: 3px 4px 0 1px;
-  display: inline-flex;
-  flex: 0 0 auto;
-}
-.email-accounts-loading-label {
-  font-size: 10px;
-  opacity: 0.55;
-  position: relative;
-  top: 2px;
-  white-space: nowrap;
-}
-.email-loading-with-label {
-  min-height: 180px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-}
-.email-loading-label {
-  font-size: 11px;
-  opacity: 0.6;
-}
 
-/* Refresh button now lives top-right in the modal header next to the close X.
-   Borderless (matches the close X), and a fixed square box so the spin and the
-   refresh→checkmark icon swap never change its size or nudge neighbours. */
-.email-lib-header-actions #email-lib-refresh-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  border: none;
-  background: none;
-  padding: 0;
-  width: 24px;
-  height: 24px;
-}
-/* Bump the icon up on mobile for a bigger visual — but keep the button BOX at
-   24px so it never exceeds the header's natural height (the title/close set
-   that). A taller box would grow the sticky header and push the list down. */
-@media (max-width: 768px) {
-  .email-lib-header-actions #email-lib-refresh-btn svg {
-    width: 17px;
-    height: 17px;
-  }
-}
 .cal-view-toggle {
   display: inline-flex;
   align-items: stretch;
@@ -35732,7 +32694,6 @@ body.theme-frosted .cp-popover,
 body.theme-frosted .dropdown,
 body.theme-frosted .overflow-menu,
 body.theme-frosted .doc-tab-dropdown,
-body.theme-frosted .email-reader,
 body.theme-frosted .admin-card,
 body.theme-frosted .gallery-detail-menu,
 body.theme-frosted #theme-popup .modal-content {
@@ -35759,7 +32720,7 @@ body.theme-frosted .sidebar-user-bar {
 /* Same problem on tool modals: the sticky .modal-header paints a solid
    var(--panel) bar (so scrolled content doesn't bleed through). Over a
    frosted-glass modal body that solid bar reads as a dark band across the
-   title area (Calendar, Tasks, Cookbook, Memory, Email…). Give the header
+   title area (Calendar, Tasks, Cookbook, Memory…). Give the header
    its own matching frosted glass — translucent tint + blur — so it stays
    readable while scrolling but blends into the panel instead of a black band. */
 body.theme-frosted .modal-header {
@@ -36056,7 +33017,7 @@ body.theme-frosted .modal {
   /* 1 ── Catch-all: every text-entry control NOT pinned with its own
      !important. !important here beats any non-important rule regardless of
      specificity, so this clears the long tail (settings, admin, memory,
-     notes, calendar, email, gallery, tasks, model picker, etc.). */
+     notes, calendar, gallery, tasks, model picker, etc.). */
   input[type="text"],
   input[type="search"],
   input[type="email"],
@@ -36092,9 +33053,6 @@ body.theme-frosted .modal {
   .doc-font-l .doc-editor-textarea, .doc-font-l .doc-editor-highlight, .doc-font-l .doc-line-numbers {
     font-size: 18px !important;   /* was 15px — keep L > M */
   }
-  /* Email compose rich-body. Medium (15px) zooms, so bump it; large (17px)
-     is already ≥16px and never zoomed — leave it so we don't shrink it. */
-  .doc-email-richbody.doc-font-m { font-size: 16px !important; }
 }
 
 /* GitHub Copilot device-flow connect block (model endpoints → API) */

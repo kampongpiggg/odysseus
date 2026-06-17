@@ -1229,22 +1229,6 @@ const MCP_PRESETS = [
 7. Copy the Client ID and Client Secret into the fields above
 8. Click Add Server, then click the Authorize button
 9. Sign in with Google, copy the URL from the error page, paste it back` },
-  { name: "Email (IMAP/SMTP)", command: "npx", args: ["-y", "@codefuturist/email-mcp", "stdio"],        env: { MCP_EMAIL_ADDRESS: "", MCP_EMAIL_PASSWORD: "", MCP_EMAIL_IMAP_HOST: "", MCP_EMAIL_SMTP_HOST: "" },
-    providerDropdown: {
-      label: "Provider",
-      targets: { MCP_EMAIL_IMAP_HOST: "imap", MCP_EMAIL_SMTP_HOST: "smtp" },
-      options: [
-        { name: "Migadu",        imap: "imap.migadu.com",     smtp: "smtp.migadu.com" },
-        { name: "Fastmail",      imap: "imap.fastmail.com",   smtp: "smtp.fastmail.com" },
-        { name: "Proton Bridge", imap: "127.0.0.1",           smtp: "127.0.0.1" },
-        { name: "Outlook/Hotmail", imap: "outlook.office365.com", smtp: "smtp.office365.com" },
-        { name: "Yahoo",         imap: "imap.mail.yahoo.com", smtp: "smtp.mail.yahoo.com" },
-        { name: "iCloud",        imap: "imap.mail.me.com",    smtp: "smtp.mail.me.com" },
-        { name: "Zoho",          imap: "imap.zoho.com",       smtp: "smtp.zoho.com" },
-        { name: "Custom",        imap: "",                    smtp: "" },
-      ],
-    },
-    help: "Works with any IMAP/SMTP email provider.\n1. Pick your provider from the dropdown (or choose Custom)\n2. Enter your email address and password (or app password)\n3. Click Add Server" },
   { name: "CalDAV (Radicale/Nextcloud)", command: "npx", args: ["-y", "caldav-mcp"],                     env: { CALDAV_BASE_URL: "http://localhost:5232", CALDAV_USERNAME: "", CALDAV_PASSWORD: "" },
     help: "Works with any CalDAV server (Radicale, Nextcloud, etc.).\n1. Enter your CalDAV server URL (e.g. http://localhost:5232)\n2. Enter your username and password\n3. Click Add Server" },
   { name: "Google Calendar", command: "npx", args: ["-y", "@cocal/google-calendar-mcp"],                 env: { GOOGLE_OAUTH_CREDENTIALS: "" },
@@ -1601,48 +1585,11 @@ function initMcpForm() {
     _activeOauth = null;
   }
 
-  function _buildEnvFields(envObj, help, preset) {
+  function _buildEnvFields(envObj, help) {
     _clearEnvFields();
     const keys = Object.keys(envObj);
     if (!keys.length) return;
     _envKeys = keys;
-
-    // Provider dropdown (e.g. for Email IMAP/SMTP)
-    if (preset?.providerDropdown) {
-      const pd = preset.providerDropdown;
-      const row = document.createElement('div');
-      row.className = 'admin-model-form-row';
-      row.style.cssText = 'gap:6px;align-items:center;';
-      const label = document.createElement('span');
-      label.style.cssText = 'font-size:11px;opacity:0.55;min-width:0;white-space:nowrap;';
-      label.textContent = pd.label || 'Provider';
-      const select = document.createElement('select');
-      select.style.cssText = 'flex:1;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text-primary);font-size:12px;';
-      pd.options.forEach((opt, i) => {
-        const o = document.createElement('option');
-        o.value = i;
-        o.textContent = opt.name;
-        select.appendChild(o);
-      });
-      select.addEventListener('change', () => {
-        const opt = pd.options[parseInt(select.value)];
-        for (const [envKey, field] of Object.entries(pd.targets)) {
-          const inp = envFieldsWrap.querySelector(`.mcp-env-input[data-env-key="${envKey}"]`);
-          if (inp) inp.value = opt[field] || '';
-        }
-      });
-      row.appendChild(label);
-      row.appendChild(select);
-      envFieldsWrap.appendChild(row);
-      // Auto-fill with first provider after inputs are created
-      setTimeout(() => {
-        const first = pd.options[0];
-        for (const [envKey, field] of Object.entries(pd.targets)) {
-          const inp = envFieldsWrap.querySelector(`.mcp-env-input[data-env-key="${envKey}"]`);
-          if (inp && !inp.value) inp.value = first[field] || '';
-        }
-      }, 0);
-    }
 
     for (const key of keys) {
       const row = document.createElement('div');
@@ -1719,7 +1666,7 @@ function initMcpForm() {
       el('adm-mcpArgs').value = JSON.stringify(p.args);
       sseRow.style.display = 'none';
       cmdRow.style.display = '';
-      _buildEnvFields(p.env, p.help || null, p);
+      _buildEnvFields(p.env, p.help || null);
       _activeOauthFile = p.oauthFile || null;
       _activeOauth = p.oauth || null;
       presetSel.value = '';

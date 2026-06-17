@@ -52,7 +52,7 @@ def _parse_tool_args(content):
         args = {}
     # Unwrap {"body": {...}} envelope — but only if `body` is the sole key
     # and points at a dict. We don't want to clobber a legitimate `body`
-    # field on tools where it's a real arg (e.g. send_email body text).
+    # field on tools where it's a real arg (e.g. app_api request body).
     if (
         isinstance(args, dict)
         and len(args) == 1
@@ -146,8 +146,6 @@ def _sniff_doc_language(text: str) -> str:
         return "markdown"
     head = s[:600]
     hl = head.lower()
-    if _looks_like_email_document(s):
-        return "email"
     # Markup (unambiguous)
     if "<svg" in hl:
         return "svg"
@@ -179,42 +177,6 @@ def _sniff_doc_language(text: str) -> str:
     return "markdown"
 
 
-def _looks_like_email_document(text: str = "", title: str = "") -> bool:
-    import re as _re
-    title_l = (title or "").strip().lower()
-    if title_l in {"new email", "new mail", "new message"}:
-        return True
-    s = (text or "").lstrip()
-    if "\n---\n" in s and _re.search(r"(?im)^To:\s*", s) and _re.search(r"(?im)^Subject:\s*", s):
-        return True
-    return bool(_re.search(r"(?im)^To:\s*", s) and _re.search(r"(?im)^Subject:\s*", s))
-
-
-def _coerce_email_document_content(existing: str, incoming: str) -> str:
-    """Keep email docs in the To/Subject/---/body shape even if a model writes
-    only the body or dumps header labels without the separator."""
-    import re as _re
-    old = existing or ""
-    new = (incoming or "").strip()
-    if "\n---\n" in new:
-        return new
-    header = old.split("\n---\n", 1)[0] if "\n---\n" in old else "To: \nSubject: "
-    if _looks_like_email_document(new):
-        lines = new.splitlines()
-        last_header_idx = -1
-        header_re = _re.compile(r"^(To|Cc|Bcc|Subject|In-Reply-To|References|X-Source-UID|X-Source-Folder|X-Attachments):", _re.I)
-        for i, line in enumerate(lines):
-            if header_re.match(line.strip()):
-                last_header_idx = i
-        body_lines = lines[last_header_idx + 1:] if last_header_idx >= 0 else lines
-        while body_lines and not body_lines[0].strip():
-            body_lines.pop(0)
-        body = "\n".join(body_lines).strip()
-    else:
-        body = new
-    return header.rstrip() + "\n---\n" + body
-
-
 async def do_create_document(content_block: str, session_id: Optional[str] = None, owner: Optional[str] = None) -> Dict:
     """Create a new document. Supports two formats:
       1) Line-based: line 1 = title, line 2 (optional) = language, rest = content
@@ -229,7 +191,7 @@ async def do_create_document(content_block: str, session_id: Optional[str] = Non
     _KNOWN_LANGS = {
         "python", "javascript", "typescript", "html", "css", "markdown", "json",
         "yaml", "bash", "sql", "rust", "go", "java", "c", "cpp", "xml", "toml",
-        "ini", "ruby", "php", "csv", "email", "text", "plain", "svg",
+        "ini", "ruby", "php", "csv", "text", "plain", "svg",
     }
 
     # Try XML tag extraction first
@@ -267,8 +229,6 @@ async def do_create_document(content_block: str, session_id: Optional[str] = Non
         # No explicit language — sniff it from the content so an SVG / HTML / JSON
         # / code document isn't silently saved as markdown. Prose → markdown.
         language = _sniff_doc_language(content)
-    if _looks_like_email_document(content, title):
-        language = "email"
 
     if not title:
         title = "Untitled"
@@ -353,10 +313,7 @@ async def do_update_document(content: str, doc_id: Optional[str] = None, owner: 
         if not doc:
             return {"error": "No documents exist to update"}
 
-        is_email_doc = doc.language == "email" or _looks_like_email_document(doc.current_content or "", doc.title or "")
-        new_content = _coerce_email_document_content(doc.current_content or "", content) if is_email_doc else content.strip()
-        if is_email_doc:
-            doc.language = "email"
+        new_content = content.strip()
 
         new_ver = doc.version_count + 1
         ver = DocumentVersion(
@@ -1555,7 +1512,7 @@ async def do_manage_settings(content: str, owner: Optional[str] = None) -> Dict:
 
         _ENUMS = {
             "image_quality": ["low", "medium", "high"],
-            "reminder_channel": ["browser", "email", "ntfy", "webhook"],
+            "reminder_channel": ["browser", "ntfy", "webhook"],
         }
         def _coerce(value, default):
             if isinstance(default, bool):
@@ -1698,7 +1655,6 @@ async def do_manage_settings(content: str, owner: Optional[str] = None) -> Dict:
                 "tasks": ["manage_tasks"],
                 "notes": ["manage_notes"],
                 "calendar": ["manage_calendar"],
-                "email": ["mcp__email__list_emails", "mcp__email__read_email", "mcp__email__send_email"],
                 "research": ["web_search"],  # research is a per-request flag, not a tool — closest analog
             }
 
@@ -1708,7 +1664,7 @@ async def do_manage_settings(content: str, owner: Optional[str] = None) -> Dict:
                     "response": (
                         f"Currently disabled: {', '.join(current) if current else '(none)'}.\n"
                         "Common toggles: shell (bash), search (web_search), browser, documents, "
-                        "memory, skills, images, tasks, notes, calendar, email."
+                        "memory, skills, images, tasks, notes, calendar."
                     ),
                     "disabled": list(current),
                     "exit_code": 0,
@@ -2307,10 +2263,10 @@ async def do_manage_calendar(content: str, owner: Optional[str] = None) -> Dict:
                     dtend = dtstart + timedelta(hours=1)
 
             # Dedup: if a non-cancelled event with the same title + start time already
-            # exists, return its UID instead of creating a fresh copy. Prevents the
-            # email triage from multiplying events when several emails reference the
-            # same meeting. Compare case-insensitively since LLM-extracted titles
-            # can vary in capitalisation.
+            # exists, return its UID instead of creating a fresh copy. Prevents
+            # repeated agent calls from multiplying the same meeting. Compare
+            # case-insensitively since LLM-extracted titles can vary in
+            # capitalisation.
             from sqlalchemy import func as _func
             existing = (
                 _event_query()
@@ -2694,7 +2650,6 @@ _APP_API_BLOCKLIST_PREFIXES = (
 # /api/cookbook/state, which overwrote the whole file. Use the
 # dedicated preset/task tools instead.
 _APP_API_BLOCKLIST_METHOD_PATH = (
-    ("GET",    "/api/email/accounts"),  # owner-filtered in tool context; use list_email_accounts MCP tool
     ("POST",   "/api/cookbook/state"),   # whole-file overwrite — agent must use serve_preset/serve_model instead
     ("DELETE", "/api/cookbook/state"),
     # Use the named tools (download_model / serve_model) — they handle
@@ -2722,7 +2677,7 @@ _APP_API_BLOCKLIST_METHOD_PATH = (
 
 async def do_app_api(content: str, owner: Optional[str] = None) -> Dict:
     """Generic loopback to any internal Odysseus API endpoint. Lets the
-    agent reach the full UI-button surface (cookbook, email, notes,
+    agent reach the full UI-button surface (cookbook, notes,
     calendar, skills, sessions, gallery, research, etc.) without us
     landing a named tool wrapper for every one.
 
@@ -2801,8 +2756,6 @@ async def do_app_api(content: str, owner: Optional[str] = None) -> Dict:
     if method not in ("GET", "POST", "PUT", "PATCH", "DELETE"):
         return {"error": f"Unsupported method: {method}", "exit_code": 1}
     if any(method == m and path.startswith(p) for m, p in _APP_API_BLOCKLIST_METHOD_PATH):
-        if "/api/email/accounts" in path:
-            return {"error": "Don't use /api/email/accounts via app_api — it is owner-filtered in tool context and may return empty. Use the `list_email_accounts` email tool, then pass `account` to list_emails/read_email.", "exit_code": 1}
         if "/api/model/download" in path:
             return {"error": "Don't POST /api/model/download directly — use the `download_model` tool (it resolves the server name, sets the venv env_prefix, and registers the task so it shows in the UI).", "exit_code": 1}
         if "/api/model/serve" in path:
@@ -4141,8 +4094,7 @@ async def do_trigger_research(content: str, owner: Optional[str] = None) -> Dict
 # ── Contact tools ──
 
 async def do_resolve_contact(content: str, owner: Optional[str] = None) -> Dict:
-    """Look up a contact by name. Searches: CardDAV -> email history -> memory."""
-    import httpx
+    """Look up a contact by name in the CardDAV address book."""
     try:
         args = _parse_tool_args(content)
     except ValueError:
@@ -4153,7 +4105,7 @@ async def do_resolve_contact(content: str, owner: Optional[str] = None) -> Dict:
 
     contacts = {}  # email -> {name, source}
 
-    # 1. CardDAV (Radicale) — structured contacts. Call in-process: a
+    # CardDAV (Radicale) — structured contacts. Call in-process: a
     # server-side httpx GET to /api/contacts/search carries no session
     # cookie and would 401 under require_user.
     try:
@@ -4172,18 +4124,6 @@ async def do_resolve_contact(content: str, owner: Optional[str] = None) -> Dict:
                     contacts[email] = {"name": c.get("name") or email, "source": "contacts"}
     except Exception:
         pass
-
-    async with httpx.AsyncClient(timeout=30) as client:
-        # 2. Email history (sent/received)
-        try:
-            resp = await client.get("http://localhost:7000/api/email/resolve-contact", params={"name": name})
-            if resp.status_code == 200:
-                for c in (resp.json().get("contacts") or []):
-                    email = (c.get("email") or "").strip().lower()
-                    if email and email not in contacts:
-                        contacts[email] = {"name": c.get("name") or email, "source": "email history"}
-        except Exception:
-            pass
 
     if not contacts:
         return {"output": f"No contacts found matching '{name}'.", "exit_code": 0}

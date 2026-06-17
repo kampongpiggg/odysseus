@@ -441,7 +441,7 @@ async def test_public_agent_policy_blocks_sensitive_tools(monkeypatch):
 
     monkeypatch.setattr(auth_mod, "AuthManager", lambda: FakeAuth())
 
-    for tool_name in ("send_email", "read_file", "mcp__email__send_email"):
+    for tool_name in ("write_file", "read_file", "edit_file"):
         desc, result = await execute_tool_block(
             SimpleNamespace(tool_type=tool_name, content="{}"),
             owner="regular-user",
@@ -465,7 +465,6 @@ def test_public_agent_policy_hides_sensitive_tools(monkeypatch):
 
     blocked = blocked_tools_for_owner("regular-user")
 
-    assert "send_email" in blocked
     assert "read_file" in blocked
     assert "app_api" in blocked
     assert "serve_preset" in blocked
