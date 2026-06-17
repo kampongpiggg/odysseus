@@ -659,6 +659,31 @@ class Memory(Base):
         Index('ix_memories_session', 'session_id', 'timestamp'),  # Composite for session-based queries
     )
 
+
+class LoreEntity(Base):
+    """Lorekeeper's entity↔article map (D&D refactor, Phase 1).
+
+    Records which campaign entity (NPC / location / faction / …) corresponds to
+    which vault note, so recap-to-article resolution survives restarts and
+    improves over time as the planner upserts what it learns.
+    """
+    __tablename__ = "lore_entities"
+
+    id = Column(String, primary_key=True, index=True)
+    owner = Column(String, nullable=True, index=True)
+    name = Column(String, nullable=False, index=True)
+    entity_type = Column(String, default="")          # People/Locations/Nations/Organisations/...
+    aliases = Column(JSON, default=list)              # list of alias strings
+    vault_note_path = Column(String, nullable=True)   # posix rel path inside the vault
+    last_session = Column(String, default="")         # e.g. "Session 47"
+    created_at = Column(DateTime, default=utcnow_naive)
+    updated_at = Column(DateTime, default=utcnow_naive, onupdate=utcnow_naive)
+
+    __table_args__ = (
+        Index('ix_lore_entities_owner_name', 'owner', 'name'),
+    )
+
+
 def _migrate_add_last_message_at_column():
     """Add last_message_at to sessions + backfill from the latest message
     timestamp per session (fallback to last_accessed / created_at when a
