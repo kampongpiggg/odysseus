@@ -659,6 +659,32 @@ class Memory(Base):
         Index('ix_memories_session', 'session_id', 'timestamp'),  # Composite for session-based queries
     )
 
+
+class LoreEntity(Base):
+    """Lorekeeper's entity↔article map (D&D refactor, Phase 1).
+
+    Records which campaign entity (NPC / location / faction / …) corresponds to
+    which vault note, so recap-to-article resolution survives restarts and
+    improves over time as the planner upserts what it learns.
+    """
+    __tablename__ = "lore_entities"
+
+    id = Column(String, primary_key=True, index=True)
+    owner = Column(String, nullable=True, index=True)
+    name = Column(String, nullable=False, index=True)
+    entity_type = Column(String, default="")          # People/Locations/Nations/Organisations/...
+    aliases = Column(JSON, default=list)              # list of alias strings
+    vault_note_path = Column(String, nullable=True)   # posix rel path of the PUBLISHED article (None until one exists)
+    draft_path = Column(String, nullable=True)        # posix rel path of the accreting _inbox/ draft for this entity
+    last_session = Column(String, default="")         # e.g. "Session 47"
+    created_at = Column(DateTime, default=utcnow_naive)
+    updated_at = Column(DateTime, default=utcnow_naive, onupdate=utcnow_naive)
+
+    __table_args__ = (
+        Index('ix_lore_entities_owner_name', 'owner', 'name'),
+    )
+
+
 def _migrate_add_last_message_at_column():
     """Add last_message_at to sessions + backfill from the latest message
     timestamp per session (fallback to last_accessed / created_at when a
@@ -1580,6 +1606,27 @@ def _migrate_seed_email_account():
         logging.getLogger(__name__).warning(f"seed email account migration: {e}")
 
 
+def _migrate_add_lore_entity_draft_path():
+    """Add `draft_path` to lore_entities (Lorekeeper accretion: the one _inbox/
+    draft each entity grows across sessions). Guarded + idempotent."""
+    import sqlite3
+    db_path = DATABASE_URL.replace("sqlite:///", "")
+    if not os.path.exists(db_path):
+        return
+    try:
+        conn = sqlite3.connect(db_path)
+        cursor = conn.execute("PRAGMA table_info(lore_entities)")
+        columns = [row[1] for row in cursor.fetchall()]
+        # Only act if the table exists (it has columns) and lacks the new one.
+        if columns and "draft_path" not in columns:
+            conn.execute("ALTER TABLE lore_entities ADD COLUMN draft_path VARCHAR")
+            conn.commit()
+            logging.getLogger(__name__).info("Migrated: added 'draft_path' on lore_entities")
+        conn.close()
+    except Exception as e:
+        logging.getLogger(__name__).warning(f"lore_entities draft_path migration failed: {e}")
+
+
 # WARNING: Foreign-key enforcement is enabled globally for all SQLite connections.
 # Any future migrations or schema changes that temporarily violate foreign-key
 # constraints will fail. To perform such operations, foreign_keys must be
@@ -1628,6 +1675,7 @@ def init_db():
     _migrate_add_calendar_origin()
     _migrate_add_calendar_account_id()
     _migrate_chat_messages_fts()
+    _migrate_add_lore_entity_draft_path()
     _migrate_encrypt_email_passwords()
     _migrate_encrypt_signatures()
     _migrate_encrypt_endpoint_keys()

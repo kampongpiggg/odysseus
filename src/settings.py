@@ -143,6 +143,10 @@ DEFAULT_SETTINGS = {
     # Obsidian vault (D&D refactor / Lorekeeper). Filesystem path to the vault
     # root; read-only except <vault>/_inbox/. Empty = feature dormant.
     "vault_path": "",
+    # Lorekeeper LLM endpoint/model for the recap→draft pipeline. Empty falls
+    # back to the utility model, then the default chat model (resolve_endpoint).
+    "lorekeeper_endpoint_id": "",
+    "lorekeeper_model": "",
     # Reminders
     "reminder_channel": "browser",   # "browser" | "ntfy" | "webhook"
     "reminder_llm_synthesis": False,

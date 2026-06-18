@@ -1,10 +1,14 @@
 """
 services/vault/writer.py
 
-The vault's *only* writer. It creates new draft files in ``<vault>/_inbox/`` and
-nothing else: it never modifies, overwrites, or deletes existing content. Drafts
-are stamped ``dg-publish: false`` so an unreviewed draft can never publish to the
-live Digital Garden.
+The vault's *only* writer. It creates draft files in ``<vault>/_inbox/`` and
+nothing else. It never modifies, overwrites, or deletes content **outside**
+``_inbox/`` — published vault notes are read-only. The one deliberate exception is
+:func:`append_to_draft`, which extends a draft *we previously created inside
+``_inbox/``* (Lorekeeper's per-entity accretion across sessions); it is guarded to
+the inbox and never touches a published note. Drafts are stamped
+``dg-publish: false`` so an unreviewed draft can never publish to the live Digital
+Garden.
 
 It also emits Obsidian wikilinks/embeds in the vault's house style
 (relative-path-with-alias), computed from the draft's location so they resolve in
@@ -104,6 +108,46 @@ def write_draft(
     fm["dg-publish"] = False  # forced — never publish an unreviewed draft
 
     content = _render_frontmatter(fm) + "\n" + body.rstrip("\n") + "\n"
+    atomic_write_text(target, content)
+
+    return os.path.relpath(target, vault_root).replace(os.sep, "/")
+
+
+def _assert_inside_inbox(vault_root: str, abs_path: str) -> None:
+    """Raise ``ValueError`` unless ``abs_path`` is a file directly inside ``_inbox/``.
+
+    The single guard that lets :func:`append_to_draft` extend our own drafts while
+    keeping published vault notes strictly read-only.
+    """
+    real_inbox = os.path.realpath(get_inbox_dir(vault_root))
+    if not is_within_vault(vault_root, abs_path) or os.path.realpath(os.path.dirname(abs_path)) != real_inbox:
+        raise ValueError(f"Refusing to modify a file outside the inbox: {abs_path}")
+
+
+def append_to_draft(vault_root: str, draft_rel: str, section_md: str) -> str:
+    """Append a new ``##`` section to an existing draft **inside ``_inbox/``**.
+
+    Used for Lorekeeper accretion: when a later session mentions an entity that
+    already has an inbox draft, its new titled section is appended to that one
+    file instead of spawning a duplicate. Returns the draft's vault-relative path.
+
+    Guarded: refuses to touch anything outside ``_inbox/`` and refuses to create a
+    file that does not already exist (callers use :func:`write_draft` for that).
+    """
+    target = os.path.join(vault_root, draft_rel.replace("/", os.sep))
+    _assert_inside_inbox(vault_root, target)
+    if not os.path.isfile(target):
+        raise ValueError(f"Draft to append does not exist: {target}")
+
+    existing = ""
+    try:
+        with open(target, encoding="utf-8") as fh:
+            existing = fh.read()
+    except OSError as e:
+        raise ValueError(f"Could not read draft {target}: {e}")
+
+    section = section_md.strip("\n")
+    content = existing.rstrip("\n") + "\n\n" + section + "\n"
     atomic_write_text(target, content)
 
     return os.path.relpath(target, vault_root).replace(os.sep, "/")

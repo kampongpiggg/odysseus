@@ -553,6 +553,12 @@ app.include_router(setup_chat_routes(
 from routes.research_routes import setup_research_routes
 app.include_router(setup_research_routes(research_handler, session_manager=session_manager))
 
+# Lorekeeper (D&D refactor — recap → vault draft articles)
+from services.lorekeeper.handler import LorekeeperHandler
+from routes.lorekeeper_routes import setup_lorekeeper_routes
+lorekeeper_handler = LorekeeperHandler()
+app.include_router(setup_lorekeeper_routes(lorekeeper_handler))
+
 # History
 from routes.history_routes import setup_history_routes
 app.include_router(setup_history_routes(session_manager))
@@ -769,6 +775,12 @@ async def serve_library(request: Request):
 async def serve_backgrounds(request: Request):
     """Sandbox page for prototyping background effects. No auth required."""
     return _serve_html_with_nonce(request, abs_join(BASE_DIR, "static/backgrounds.html"))
+
+@app.get("/lorekeeper")
+async def serve_lorekeeper(request: Request):
+    """Deep-link to the Lorekeeper panel — serves the SPA; the JS auto-opens the
+    Lorekeeper modal based on window.location.pathname."""
+    return await serve_index(request)
 
 @app.get("/login")
 async def serve_login(request: Request):
