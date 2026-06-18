@@ -123,22 +123,31 @@ class LorekeeperService:
         prior_drafts = await asyncio.to_thread(self._load_prior_drafts, owner, entities, vault_root)
         plans = plan_edits(entities, wikimap, index, prior_drafts=prior_drafts)
 
-        # External style exemplars (Critical Role wiki + Wikipedia), fetched once
-        # per run and cached. Best-effort: a fetch failure leaves us with the
-        # vault's own exemplars, so a run never depends on the network.
+        # Style guidance: prefer the user's distilled house-style rules from the
+        # Brain (Learn Writing Style); only if none exist do we fall back to
+        # auto-fetched raw exemplars. Both are best-effort — a failure leaves the
+        # vault's own exemplars, so a run never depends on the network or the Brain.
+        style_rules: List[str] = []
         style_refs = []
         try:
-            from services.lorekeeper.style_corpus import get_style_exemplars
-            style_refs = await asyncio.to_thread(get_style_exemplars)
+            from services.lorekeeper.style_learn import load_style_rules
+            style_rules = await asyncio.to_thread(load_style_rules, owner)
         except Exception as e:
-            logger.info("Lorekeeper: style corpus unavailable: %s", e)
+            logger.info("Lorekeeper: style rules unavailable: %s", e)
+        if not style_rules:
+            try:
+                from services.lorekeeper.style_corpus import get_style_exemplars
+                style_refs = await asyncio.to_thread(get_style_exemplars)
+            except Exception as e:
+                logger.info("Lorekeeper: style corpus unavailable: %s", e)
 
         drafts: List[DraftResult] = []
         total = len(plans)
         for i, plan in enumerate(plans, 1):
             _emit("drafting", f"Drafting {plan.entity.name}", current=i, total=total)
             try:
-                draft = await generate_draft(plan, self.llm, session_label=session_label, style_refs=style_refs)
+                draft = await generate_draft(plan, self.llm, session_label=session_label,
+                                             style_refs=style_refs, style_rules=style_rules)
                 if not draft.body.strip():
                     logger.warning("Lorekeeper: empty draft for %s, skipping", plan.entity.name)
                     continue

@@ -1466,6 +1466,36 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   if (vaultIngestBtn) vaultIngestBtn.addEventListener('click', startVaultIngest);
 
+  // ── Learn Writing Style: distil house style into editable 'style' memories ──
+  const styleLearnBtn = document.getElementById('memory-style-learn-btn');
+  const styleLearnStatus = document.getElementById('memory-style-learn-status');
+  const _setStyleMsg = (m) => { if (styleLearnStatus) styleLearnStatus.textContent = m || ''; };
+  async function startStyleLearn() {
+    if (!styleLearnBtn || styleLearnBtn.disabled) return;
+    styleLearnBtn.disabled = true;
+    _setStyleMsg('Studying the vault, Critical Role wiki, and Wikipedia…');
+    try {
+      const r = await fetch('/api/obsidian/brain/learn-style', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' }, body: '{}',
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        _setStyleMsg(j.detail || `Failed (${r.status}). Check the vault path and LLM in Settings.`);
+      } else if ((j.added || 0) > 0) {
+        _setStyleMsg(`Learned ${j.added} new style rule${j.added === 1 ? '' : 's'}.`);
+        loadMemories();
+      } else {
+        _setStyleMsg('No new style rules (already learned, or sources unavailable).');
+      }
+    } catch (_) {
+      _setStyleMsg('Network error.');
+    } finally {
+      styleLearnBtn.disabled = false;
+    }
+  }
+  if (styleLearnBtn) styleLearnBtn.addEventListener('click', startStyleLearn);
+
   window.addEventListener('memory-refresh', () => {
     loadMemories();
   });

@@ -164,6 +164,22 @@ def _style_refs_block(style_refs: Optional[List[Dict[str, str]]]) -> str:
     )
 
 
+def _style_rules_block(style_rules: Optional[List[str]]) -> str:
+    """The house writing style as distilled rules from the Brain (learned from the
+    vault + Critical Role wiki + Wikipedia). Cheaper and more controllable than
+    raw few-shot articles, and the user can edit them."""
+    if not style_rules:
+        return ""
+    lines = "\n".join(f"- {r.strip()}" for r in style_rules if r and r.strip())
+    if not lines:
+        return ""
+    return (
+        "\nFollow this house writing style (learned from the vault, the Critical "
+        "Role wiki, and Wikipedia). Apply the register and structure; stay strictly "
+        "in-universe:\n" + lines + "\n"
+    )
+
+
 def _link_rules_block(plan: EditPlan) -> str:
     targets = plan.link_targets
     if not targets:
@@ -234,12 +250,15 @@ async def generate_draft(
     llm: LLM,
     session_label: str = "",
     style_refs: Optional[List[Dict[str, str]]] = None,
+    style_rules: Optional[List[str]] = None,
 ) -> GeneratedDraft:
     """Generate the draft body + frontmatter for one :class:`EditPlan`.
 
-    ``style_refs`` are optional external style exemplars (Critical Role wiki +
-    Wikipedia, from :mod:`services.lorekeeper.style_corpus`) blended into a new
-    article's few-shot so its register matches the vault's three style sources.
+    Style guidance for a NEW article, in priority order:
+    - ``style_rules`` — the user's distilled house-style rules from the Brain
+      (preferred; see :mod:`services.lorekeeper.style_learn`), else
+    - ``style_refs`` — raw external exemplars (Critical Role wiki + Wikipedia)
+      as a fallback when no style has been learned into the Brain yet.
     """
     entity = plan.entity
     link_rules = _link_rules_block(plan)
@@ -264,7 +283,11 @@ async def generate_draft(
             summary=entity.summary or "(only the name is known so far)",
             link_rules=link_rules,
             infobox=infobox_for(plan.entity_type or "Others"),
-            exemplars=_exemplars_block(plan.exemplars) + _style_refs_block(style_refs),
+            # Prefer the Brain's distilled style rules; fall back to raw external
+            # exemplars only when none have been learned yet.
+            exemplars=_exemplars_block(plan.exemplars) + (
+                _style_rules_block(style_rules) if style_rules else _style_refs_block(style_refs)
+            ),
         )
         filename = _safe_stem(entity.name)
 

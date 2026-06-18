@@ -23,7 +23,9 @@ import logging
 import os
 import re
 import time
-from typing import Dict, List, Optional
+from typing import Awaitable, Callable, Dict, List, Optional
+
+from services.lorekeeper.jsonparse import parse_json_array
 
 logger = logging.getLogger(__name__)
 
@@ -208,3 +210,69 @@ def get_style_exemplars(
     for src, want in (("criticalrole.fandom.com", n_fandom), ("Wikipedia", n_wikipedia)):
         picked += [r for r in fresh if r.get("source") == src][:want]
     return picked
+
+
+# ----------------------------------------------------------------------------
+# Style distillation — turn raw exemplars into a few reusable style RULES (saved
+# into the Brain as editable memories; see services/lorekeeper/style_learn.py).
+# ----------------------------------------------------------------------------
+
+LLM = Callable[[List[Dict[str, str]]], Awaitable[str]]
+
+_DISTILL_SYSTEM = (
+    "You are a writing-style analyst. You read reference articles and distil the "
+    "SHARED, reusable conventions of their voice — register, tense, sentence "
+    "rhythm, neutrality, and how facts are organised. You describe HOW they are "
+    "written, never WHAT they are about."
+)
+
+_DISTILL_USER = """From these reference articles, extract up to {maxr} concise STYLE RULES
+capturing their shared encyclopedic voice for writing in-universe wiki articles.
+
+Each rule: one short imperative line about register/structure/tense/tone (e.g.
+"Open with a one-sentence definition of the subject."). Do NOT name any specific
+subject, person, place, or the sources. The target voice is strictly in-universe
+— no episodes, sessions, players, dice, or real-world framing.
+
+Return ONLY a JSON array of strings (no prose, no code fences).
+
+{blocks}"""
+
+
+async def distill_style_rules(llm: LLM, exemplars: List[Dict[str, str]], max_rules: int = 6) -> List[str]:
+    """Distil ``exemplars`` (``{source,title,text}`` dicts) into up to
+    ``max_rules`` short, reusable style rules. Returns ``[]`` (never raises) on an
+    empty input or an unparseable reply."""
+    blocks = "\n\n".join(
+        f"--- REFERENCE ({e.get('source', 'reference')}) ---\n{e.get('text', '')}"
+        for e in (exemplars or []) if e.get("text")
+    )
+    if not blocks:
+        return []
+    user = _DISTILL_USER.format(maxr=max_rules, blocks=blocks)
+    try:
+        reply = await llm([{"role": "system", "content": _DISTILL_SYSTEM}, {"role": "user", "content": user}])
+    except Exception as e:
+        logger.info("style distill failed: %s", e)
+        return []
+
+    rules: List[str] = []
+    seen = set()
+    for raw in parse_json_array(reply):
+        if isinstance(raw, str):
+            s = raw
+        elif isinstance(raw, dict):
+            s = str(raw.get("text") or raw.get("rule") or "")
+        else:
+            continue
+        s = s.strip().lstrip("-•* ").strip()
+        if len(s) < 5:
+            continue
+        key = s.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        rules.append(s)
+        if len(rules) >= max_rules:
+            break
+    return rules

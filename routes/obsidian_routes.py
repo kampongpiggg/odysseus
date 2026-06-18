@@ -134,4 +134,34 @@ def setup_obsidian_routes(memory_manager=None, memory_vector=None) -> APIRouter:
         user = _require_user(request)
         return _INGEST_JOBS.get(user) or {"status": "idle"}
 
+    @router.post("/brain/learn-style")
+    async def brain_learn_style(request: Request):
+        """Distil the house writing style (vault + Critical Role wiki + Wikipedia)
+        into editable ``style`` memories in the Brain. Synchronous: one fetch
+        (cached) + one LLM call. Returns ``{added, rules}``."""
+        user = _require_user(request)
+        if memory_manager is None:
+            raise HTTPException(503, "Memory store unavailable")
+
+        from services.lorekeeper.service import make_llm
+        try:
+            llm = make_llm(owner=user)
+        except Exception as e:
+            raise HTTPException(400, str(e))
+
+        from services.vault.paths import get_vault_path, validate_vault_path
+        vault_path = get_vault_path()
+        vault_ok, _ = validate_vault_path(vault_path)
+
+        from services.lorekeeper.style_learn import learn_style_to_brain
+        try:
+            result = await learn_style_to_brain(
+                llm, memory_manager, memory_vector,
+                owner=user, vault_root=(vault_path if vault_ok else None),
+            )
+        except Exception as e:
+            logger.error("Style→Brain learn failed: %s", e, exc_info=True)
+            raise HTTPException(500, f"Style learning failed: {str(e)[:200]}")
+        return result
+
     return router

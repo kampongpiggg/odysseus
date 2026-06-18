@@ -60,6 +60,13 @@ class ChatProcessor:
         if not mem_entries or not message.strip():
             return []
 
+        # 'style' memories are Lorekeeper-only house-writing rules — never inject
+        # them into normal chat context (the Lorekeeper generator reads them
+        # directly instead).
+        mem_entries = [m for m in mem_entries if m.get("category") != "style"]
+        if not mem_entries:
+            return []
+
         now = time.time()
         query_tokens = _content_tokens(message)
 
