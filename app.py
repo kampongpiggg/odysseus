@@ -553,6 +553,12 @@ app.include_router(setup_chat_routes(
 from routes.research_routes import setup_research_routes
 app.include_router(setup_research_routes(research_handler, session_manager=session_manager))
 
+# Lorekeeper (D&D refactor — recap → vault draft articles)
+from services.lorekeeper.handler import LorekeeperHandler
+from routes.lorekeeper_routes import setup_lorekeeper_routes
+lorekeeper_handler = LorekeeperHandler()
+app.include_router(setup_lorekeeper_routes(lorekeeper_handler))
+
 # History
 from routes.history_routes import setup_history_routes
 app.include_router(setup_history_routes(session_manager))

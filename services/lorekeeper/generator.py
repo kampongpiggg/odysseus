@@ -1,0 +1,208 @@
+"""
+services/lorekeeper/generator.py
+
+Stage 3 of the Lorekeeper pipeline: turn an :class:`EditPlan` into a draft. For a
+*new* entity it writes a short Wikipedia-style article; for an *existing* one it
+writes just the new section the session adds. The model is injected as an async
+``llm(messages) -> str``.
+
+The model emits bare ``[[Name]]`` links; :func:`rewrite_wikilinks` rewrites the
+ones that resolve to a real note into the vault's relative-path-with-alias house
+style, computed for a draft sitting in ``_inbox/``. Unresolved ``[[Name]]`` links
+are left intact — Obsidian still resolves them by title once the article lands.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from dataclasses import dataclass, field
+from typing import Awaitable, Callable, Dict, List, Optional
+
+from services.lorekeeper.planner import EditPlan
+from services.vault.paths import INBOX_DIRNAME
+from services.vault.writer import format_wikilink
+
+logger = logging.getLogger(__name__)
+
+LLM = Callable[[List[Dict[str, str]]], Awaitable[str]]
+
+# Internal links [[...]] but NOT embeds ![[...]].
+_LINK_RE = re.compile(r"(?<!!)\[\[([^\]]+?)\]\]")
+
+
+@dataclass
+class GeneratedDraft:
+    """A draft ready to hand to ``write_draft``."""
+
+    title: str
+    filename: str
+    body: str
+    frontmatter: Dict[str, object] = field(default_factory=dict)
+    mode: str = "new"
+    entity_type: str = ""
+    target_path: Optional[str] = None     # the article an append extends
+
+
+_SYSTEM = (
+    "You are a lore archivist writing player-facing articles for a Dungeons & "
+    "Dragons campaign wiki, in a neutral, encyclopedic (Wikipedia-like) voice. "
+    "You write only what the provided facts support — you never invent events, "
+    "names, or relationships. You match the house style of the example articles."
+)
+
+_LINK_RULES = """\
+When you mention another entity that appears in this ALLOWED LINK LIST, wrap it in \
+Obsidian wikilink brackets, e.g. [[{example}]]. Only link names from this list; \
+never invent links. Do not link the article's own subject.
+
+ALLOWED LINK LIST:
+{links}
+"""
+
+_NEW_TMPL = """\
+Write a wiki article for **{name}** ({etype}).
+
+Use ONLY these facts (from the latest session recap):
+{summary}
+
+{link_rules}
+Format:
+- Start with a one or two sentence lead paragraph defining what {name} is.
+- Then add `##` sections only where the facts support them.
+- Do NOT output YAML frontmatter, and do NOT repeat the title as an H1 — the
+  filename is the title.
+- Output Markdown only. Keep it concise; this is a seed article to be expanded.
+
+{exemplars}"""
+
+_APPEND_TMPL = """\
+The article **{title}** already exists. Write ONLY the new material this session
+adds — do not restate what the article already covers.
+
+Existing article (for context; do NOT repeat it):
+---
+{existing}
+---
+
+New facts from this session about {title}:
+{summary}
+
+{link_rules}
+Format:
+- Begin with a single `##` heading naming the development{session_hint}.
+- Then concise prose under it. Output Markdown only — just the new section.
+- Do NOT output YAML frontmatter or restate existing content."""
+
+
+def _exemplars_block(exemplars: List[str]) -> str:
+    if not exemplars:
+        return ""
+    blocks = "\n\n".join(f"--- EXAMPLE ARTICLE ---\n{ex}" for ex in exemplars)
+    return f"Match the style of these existing articles:\n{blocks}\n"
+
+
+def _link_rules_block(plan: EditPlan) -> str:
+    targets = plan.link_targets
+    if not targets:
+        return ""
+    return _LINK_RULES.format(example=targets[0], links="\n".join(f"- {t}" for t in targets))
+
+
+def _safe_stem(name: str) -> str:
+    # The writer sanitises too; we just trim brackets that would confuse links.
+    return (name or "").replace("[", "").replace("]", "").strip()
+
+
+def rewrite_wikilinks(body: str, wikimap, from_rel: str) -> str:
+    """Rewrite bare ``[[Name]]`` links that resolve to a real note into
+    relative-path-with-alias style for a draft at ``from_rel``.
+
+    Links already written as paths (containing ``/``), embeds, or links to an
+    unresolved name are left untouched.
+    """
+    def _sub(m: re.Match) -> str:
+        inner = m.group(1)
+        raw = inner
+        alias = ""
+        if "|" in inner:
+            inner, alias = inner.split("|", 1)
+        # Leave heading-anchored or path-style links as the model wrote them.
+        if "/" in inner or "#" in inner:
+            return m.group(0)
+        target = inner.strip()
+        resolved = wikimap.resolve_name(target) if target else None
+        if not resolved:
+            return m.group(0)
+        return format_wikilink(resolved, alias.strip() or target, from_rel=from_rel)
+
+    return _LINK_RE.sub(_sub, body or "")
+
+
+def _build_frontmatter(plan: EditPlan, session_label: str) -> Dict[str, object]:
+    lore: Dict[str, object] = {"source": "recap", "mode": plan.mode}
+    if session_label:
+        lore["session"] = session_label
+    if plan.entity_type:
+        lore["entity_type"] = plan.entity_type
+    if plan.mode == "append" and plan.target_path:
+        lore["appends_to"] = plan.target_path
+    elif plan.dest_hint:
+        lore["suggested_path"] = plan.dest_hint
+
+    fm: Dict[str, object] = {"tags": ["lorekeeper/draft"], "lorekeeper": lore}
+    if plan.mode == "new" and plan.entity.aliases:
+        fm["aliases"] = list(plan.entity.aliases)
+    return fm
+
+
+async def generate_draft(plan: EditPlan, llm: LLM, session_label: str = "") -> GeneratedDraft:
+    """Generate the draft body + frontmatter for one :class:`EditPlan`."""
+    entity = plan.entity
+    link_rules = _link_rules_block(plan)
+
+    if plan.mode == "append":
+        title = plan.existing_title or entity.name
+        session_hint = f" (this is from {session_label})" if session_label else ""
+        user = _APPEND_TMPL.format(
+            title=title,
+            existing=(plan.existing_body or "")[:4000],
+            summary=entity.summary or "(no additional detail provided)",
+            link_rules=link_rules,
+            session_hint=session_hint,
+        )
+        stem = _safe_stem(title)
+        filename = f"{stem} — {session_label} addition" if session_label else f"{stem} — addition"
+    else:
+        title = entity.name
+        user = _NEW_TMPL.format(
+            name=entity.name,
+            etype=plan.entity_type or "entity",
+            summary=entity.summary or "(only the name is known so far)",
+            link_rules=link_rules,
+            exemplars=_exemplars_block(plan.exemplars),
+        )
+        filename = _safe_stem(entity.name)
+
+    messages = [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user}]
+    body = (await llm(messages)).strip()
+
+    return GeneratedDraft(
+        title=title,
+        filename=filename or "Untitled Draft",
+        body=body,
+        frontmatter=_build_frontmatter(plan, session_label),
+        mode=plan.mode,
+        entity_type=plan.entity_type,
+        target_path=plan.target_path,
+    )
+
+
+def finalize_body(draft: GeneratedDraft, wikimap) -> str:
+    """Rewrite the draft's wikilinks for its eventual ``_inbox/`` home.
+
+    All drafts share the ``_inbox/`` directory, so the exact (collision-suffixed)
+    filename doesn't affect the relative links — only the directory does.
+    """
+    from_rel = f"{INBOX_DIRNAME}/{draft.filename}.md"
+    return rewrite_wikilinks(draft.body, wikimap, from_rel)
