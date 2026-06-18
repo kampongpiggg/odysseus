@@ -8,9 +8,14 @@
 
 ![Odysseus](docs/odysseus.jpg)
 
-A self-hosted AI workspace -- meant to be the self-hosted version of the UI experience you get from ChatGPT and Claude. But with more jank and fun. Running on your own hardware, with your own data -- local-first, privacy-first, and no trojan.
+A self-hosted, local-first AI workspace -- the self-hosted version of the UI experience you get from ChatGPT and Claude, on your own hardware with your own data. More jank, more fun, no trojan.
+
+**Where it's heading.** Odysseus is being refactored around a single north star: be a **librarian for an Obsidian vault** -- an LLM that treats your vault (a D&D campaign wiki) as its library, studies the notes you write, generates Wikipedia-style article drafts and original artwork from your own material, and links it all together (article <-> article, article <-> image). The two flagship features below -- **Lorekeeper** and **Atelier** -- *are* that vision; everything else is in service of it or is being retired. See the [design spec](docs/design-dnd-refactor.md) and the [refactor roadmap](#the-refactor-roadmap).
 
 ## Features
+
+  - **Lorekeeper** ⚓ *flagship* -- paste a D&D session recap; the local LLM studies your Obsidian vault and drafts Wikipedia-style wiki articles (new pages, or new sections for existing ones) into the vault's `_inbox/`, with `[[wikilinks]]` back to notes that already exist.<br>　<sub>Homebrewery cleaner · entity extraction · ChromaDB + BM25 vault retrieval · house-style few-shot · read-only vault, drafts-only writes</sub>
+  - **Atelier** 🎨 *planned* -- a locally trained SDXL LoRA image generator for painterly-realism D&D artwork, with a persistent character bible so it knows your party, and export-and-embed straight into vault articles.<br>　<sub>SDXL + LoRA · ComfyUI backend · character bible · prompt compiler · 8GB-VRAM-fit training</sub>
   - **Chat** -- chat with any local model or API; adding them is super simple.<br>　<sub>vLLM · llama.cpp · Ollama · OpenRouter · OpenAI · GitHub Copilot</sub>
   - **Agent** -- hand it tools and let it run the whole task itself.<br>　<sub>built on [opencode](https://github.com/anomalyco/opencode) · MCP · web · files · shell · skills · memory</sub>
   - **Cookbook** -- Scans your hardware, recommends models, click to download and serve.. easy!<br>　<sub>built on [llmfit](https://github.com/AlexsJones/llmfit) · VRAM-aware · GGUF / FP8 / AWQ · fit scoring · vLLM / llama.cpp serving</sub>
@@ -41,6 +46,42 @@ A full, hover-to-play tour lives on the landing page (`docs/index.html`).
 ![Notes & Tasks](docs/notes.gif)
 
 </details>
+
+## The refactor roadmap
+
+Odysseus began as a general self-hosted AI workspace. It is being refactored around one
+north star: **be the best possible librarian for an Obsidian vault.** Each capability
+either serves that goal or is retired. Full detail lives in
+[`docs/design-dnd-refactor.md`](docs/design-dnd-refactor.md); the engineering
+help-wanted list is in [`ROADMAP.md`](ROADMAP.md).
+
+**Build phases**
+
+- **Phase 0 — Vault foundation** *(done)* — vault settings + path validation, the
+  `services/vault/` scanner, ChromaDB index + wiki map, scheduled incremental re-index,
+  and a safe `_inbox/` writer that is **read-only on all existing vault content**.
+- **Phase 1 — Lorekeeper MVP** *(in progress)* — Homebrewery recap cleaner, entity
+  extraction + the `LoreEntity` registry, the edit planner (append-to-existing vs.
+  new-article), a house-style-mimicking generator, and the drafts UI with live progress.
+- **Phase 2 — Atelier serving** — a ComfyUI SDXL backend, generation into the Gallery,
+  and the `Character` bible + prompt compiler (descriptors first, LoRA later).
+- **Phase 3 — Training pipeline** — dataset/caption review flow, a kohya LoRA trainer run
+  as a monitored background job, evaluation grids, and the `LoraModel` registry.
+- **Phase 4 — Integration polish** — Lorekeeper proposing character-bible updates, portrait
+  generation from article pages, and image export + auto-embed into drafts.
+
+**Decommission track** (each its own PR, low-risk first)
+
+- **Email assistant — being removed.** IMAP/SMTP, compose/triage, and the email MCP server
+  do not serve the librarian vision and are deleted whole. (Contacts/CardDAV and the Gmail
+  MCP stay — they are not the email assistant.)
+- **Cookbook — to be replaced.** The model-download / hardware-fit / serve-lifecycle
+  machinery is retired once the flagships no longer depend on it; local serving moves to a
+  plain `llama-server` `ModelEndpoint` (Odysseus already speaks OpenAI-compatible endpoints).
+
+**Standing refactor targets** (details in [`ROADMAP.md`](ROADMAP.md)) — `static/style.css`
+cleanup, a shared `tour-core.js` helper, modal/window positioning, mobile `@media`
+discoverability, and a dead-code pass for retired routes and feature flags.
 
 ## Quick Start
 
@@ -411,8 +452,8 @@ That installs `@playwright/mcp` plus Playwright (~300MB total). Restart Odysseus
 app.py                   # FastAPI entry point
 core/      auth, database, middleware, constants
 src/       llm_core, agent_loop, agent_tools, chat_processor, search/
-routes/    chat, session, document, memory, model … endpoints
-services/  docs, memory, search, hwfit (Cookbook) …
+routes/    chat, session, document, memory, model, lorekeeper … endpoints
+services/  vault (scan/index/wiki-map/writer), lorekeeper (recap→drafts), memory, search, docs, hwfit (Cookbook) …
 static/    index.html + app.js + style.css + js/ (modular front-end)
 docs/      landing page (index.html) + preview clips
 ```
