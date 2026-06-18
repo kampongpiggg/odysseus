@@ -136,6 +136,34 @@ def _exemplars_block(exemplars: List[str]) -> str:
     return f"Match the style of these existing articles:\n{blocks}\n"
 
 
+def _style_refs_block(style_refs: Optional[List[Dict[str, str]]]) -> str:
+    """Reference excerpts from the external style sources (Critical Role wiki +
+    Wikipedia). The model studies their *encyclopedic register and structure*
+    only — never their content, and never their framing.
+
+    Important: the Critical Role episode articles are written as out-of-universe
+    *recaps* (episode numbers, cast/player names, "in this episode"). We want the
+    opposite voice — strictly in-universe — so the instruction is explicit that
+    only the encyclopedic register transfers, not the recap framing."""
+    if not style_refs:
+        return ""
+    blocks = "\n\n".join(
+        f"--- STYLE REFERENCE ({r.get('source', 'reference')}) ---\n{r.get('text', '')}"
+        for r in style_refs if r.get("text")
+    )
+    if not blocks:
+        return ""
+    return (
+        "\nStudy these reference articles for ENCYCLOPEDIC REGISTER AND STRUCTURE "
+        "ONLY — sentence rhythm, neutrality, how facts are organised. Do NOT copy "
+        "their content, subjects, or wording. CRITICALLY: some are out-of-universe "
+        "episode recaps (they name players/cast, episode numbers, 'this episode'). "
+        "Do NOT imitate that framing — your article stays strictly in-universe, as "
+        "in-world history, with no mention of episodes, sessions, players, or cast:\n"
+        + blocks + "\n"
+    )
+
+
 def _link_rules_block(plan: EditPlan) -> str:
     targets = plan.link_targets
     if not targets:
@@ -201,8 +229,18 @@ def _build_frontmatter(plan: EditPlan, session_label: str, body: str) -> Dict[st
     return fm
 
 
-async def generate_draft(plan: EditPlan, llm: LLM, session_label: str = "") -> GeneratedDraft:
-    """Generate the draft body + frontmatter for one :class:`EditPlan`."""
+async def generate_draft(
+    plan: EditPlan,
+    llm: LLM,
+    session_label: str = "",
+    style_refs: Optional[List[Dict[str, str]]] = None,
+) -> GeneratedDraft:
+    """Generate the draft body + frontmatter for one :class:`EditPlan`.
+
+    ``style_refs`` are optional external style exemplars (Critical Role wiki +
+    Wikipedia, from :mod:`services.lorekeeper.style_corpus`) blended into a new
+    article's few-shot so its register matches the vault's three style sources.
+    """
     entity = plan.entity
     link_rules = _link_rules_block(plan)
 
@@ -226,7 +264,7 @@ async def generate_draft(plan: EditPlan, llm: LLM, session_label: str = "") -> G
             summary=entity.summary or "(only the name is known so far)",
             link_rules=link_rules,
             infobox=infobox_for(plan.entity_type or "Others"),
-            exemplars=_exemplars_block(plan.exemplars),
+            exemplars=_exemplars_block(plan.exemplars) + _style_refs_block(style_refs),
         )
         filename = _safe_stem(entity.name)
 

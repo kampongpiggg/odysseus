@@ -1581,6 +1581,9 @@ let _libraryArchivedView = false;   // Documents tab showing archived docs?
       }
     }
     _libraryOpen = true;
+    // Dock as a full-height workspace with the icon rail as nav (like Notes /
+    // Lorekeeper), rather than floating a centered popup over the chat.
+    try { window._collapseSidebarToRail && window._collapseSidebarToRail(); } catch (_) {}
     _libraryImportMode = !!(opts && opts.import);
     _librarySelectMode = false;
     _librarySelectedIds.clear();
@@ -1595,7 +1598,7 @@ let _libraryArchivedView = false;   // Documents tab showing archived docs?
     modal.className = 'modal';
     modal.id = 'doclib-modal';
     modal.innerHTML = `
-      <div class="modal-content doclib-modal-content" style="width:min(640px, 92vw);max-height:85vh;background:var(--bg);">
+      <div class="modal-content doclib-modal-content" style="background:var(--bg);">
         <div class="modal-header">
           <!-- Header title + icon mirror the currently-active sub-tab (Chats /
                Documents / Research / Archive) so the user sees ONE icon at
@@ -1609,6 +1612,7 @@ let _libraryArchivedView = false;   // Documents tab showing archived docs?
           <button class="lib-tab active" data-doclib-tab="documents"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>Documents</button>
           <button class="lib-tab" data-doclib-tab="research"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-1px;margin-right:3px;"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>Research</button>
           <button class="lib-tab" data-doclib-tab="archive"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>Archive</button>
+          <button class="lib-tab" id="doclib-vault-tab" title="Obsidian vault graph"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="8" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7 7l4 9M17 9.5l-4 6.5"/></svg>Vault</button>
         </div>
         <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;overflow:hidden;">
           <div id="doclib-panel-chats" data-doclib-panel="chats" class="admin-card" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
@@ -1881,6 +1885,17 @@ let _libraryArchivedView = false;   // Documents tab showing archived docs?
     _tabBtns.forEach(btn => {
       btn.addEventListener('click', () => _switchLibTab(btn.dataset.doclibTab));
     });
+
+    // "Vault" is not a card-grid tab — it opens the dedicated Obsidian graph
+    // panel as an overlay (the Library stays open underneath; closing the graph
+    // returns here). Lazy-imported so d3 only loads when actually opened.
+    const _vaultTabBtn = modal.querySelector('#doclib-vault-tab');
+    if (_vaultTabBtn) {
+      _vaultTabBtn.addEventListener('click', () => {
+        if (window.openVaultGraph) window.openVaultGraph();
+        else import('./vaultGraph.js').then(m => m.openVaultGraph && m.openVaultGraph()).catch(() => {});
+      });
+    }
 
     // ── Chats tab state ──
     let _chatsSessions = [];
@@ -3409,6 +3424,9 @@ let _libraryArchivedView = false;   // Documents tab showing archived docs?
       document.removeEventListener('keydown', _libraryEscHandler);
       _libraryEscHandler = null;
     }
+
+    // Re-expand the sidebar if we were the one who collapsed it on open.
+    try { window._restoreSidebarIfRouteCollapsed && window._restoreSidebarIfRouteCollapsed(); } catch (_) {}
 
     const btn = document.getElementById('tool-doclib-btn');
     if (btn) btn.classList.remove('active');
