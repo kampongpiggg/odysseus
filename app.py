@@ -559,6 +559,10 @@ from routes.lorekeeper_routes import setup_lorekeeper_routes
 lorekeeper_handler = LorekeeperHandler()
 app.include_router(setup_lorekeeper_routes(lorekeeper_handler))
 
+# Obsidian vault (Library's window onto the campaign wiki — link graph)
+from routes.obsidian_routes import setup_obsidian_routes
+app.include_router(setup_obsidian_routes())
+
 # History
 from routes.history_routes import setup_history_routes
 app.include_router(setup_history_routes(session_manager))
