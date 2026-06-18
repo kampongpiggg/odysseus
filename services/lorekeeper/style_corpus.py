@@ -186,24 +186,32 @@ def get_style_exemplars(
     n_wikipedia: int = 1,
     ttl: float = _DEFAULT_TTL,
     refresh: bool = False,
+    allow_fetch: bool = True,
 ) -> List[Dict[str, str]]:
     """Return cached external style exemplars, refetching when stale/forced.
 
-    Synchronous (does network I/O) — call via ``asyncio.to_thread`` from async
-    code. Never raises; returns ``[]`` if nothing can be fetched and nothing is
-    cached, so the generator simply falls back to vault-only exemplars.
+    With ``allow_fetch=False`` this is **cache-only**: it never hits the network,
+    just returns whatever is cached (even if stale) or ``[]``. Article generation
+    uses that mode so it abides by learned rules and only reuses the corpus from
+    cache — it must never pull fresh articles mid-generation. The "Learn Writing
+    Style" action uses the default (fetching) mode to warm the cache.
+
+    Synchronous — call via ``asyncio.to_thread`` from async code. Never raises.
     """
     cache = _load_cache()
     fresh = cache.get("refs") if (time.time() - cache.get("fetched_at", 0) < ttl) else None
     if refresh or not fresh:
-        fetched = fetch_corpus(n_fandom=max(n_fandom, 2), n_wikipedia=max(n_wikipedia, 2))
-        if fetched:
-            _save_cache(fetched)
-            fresh = fetched
-        elif cache.get("refs"):
-            fresh = cache["refs"]  # stale-but-usable beats nothing
+        if not allow_fetch:
+            fresh = cache.get("refs") or []   # cache-only: stale is fine, no network
         else:
-            fresh = []
+            fetched = fetch_corpus(n_fandom=max(n_fandom, 2), n_wikipedia=max(n_wikipedia, 2))
+            if fetched:
+                _save_cache(fetched)
+                fresh = fetched
+            elif cache.get("refs"):
+                fresh = cache["refs"]  # stale-but-usable beats nothing
+            else:
+                fresh = []
 
     # Return a balanced slice: up to n per source, source order fandom→wikipedia.
     picked: List[Dict[str, str]] = []

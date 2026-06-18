@@ -24,8 +24,28 @@ LLM = Callable[[List[Dict[str, str]]], Awaitable[str]]
 
 STYLE_CATEGORY = "style"
 STYLE_SOURCE = "style"
-_VAULT_EXEMPLARS = 2
 _VAULT_EXEMPLAR_CHARS = 1400
+
+
+def _source_mix(vault_count: int) -> tuple:
+    """How many exemplars to draw from each source given the vault's size, as
+    ``(n_vault, n_fandom, n_wikipedia)``.
+
+    The idea: Critical Role + Wikipedia are *bootstrap* references. As the vault
+    grows its own house voice, the style should come more and more from the vault
+    and less and less from the external sources — until a mature vault uses its
+    own articles only.
+    """
+    n_vault = max(2, min(8, 2 + vault_count // 10))   # grows with the vault, capped
+    if vault_count < 10:
+        n_fandom, n_wiki = 2, 2                         # small vault: lean on externals
+    elif vault_count < 30:
+        n_fandom, n_wiki = 1, 1
+    elif vault_count < 80:
+        n_fandom, n_wiki = 1, 0
+    else:
+        n_fandom, n_wiki = 0, 0                         # mature vault: house style only
+    return n_vault, n_fandom, n_wiki
 
 
 def load_style_rules(owner: Optional[str]) -> List[str]:
@@ -46,7 +66,8 @@ def load_style_rules(owner: Optional[str]) -> List[str]:
         return []
 
 
-def _gather_vault_exemplars(vault_root: Optional[str]) -> List[Dict[str, str]]:
+def _scan_player_notes(vault_root: Optional[str]) -> list:
+    """Player-facing notes that have a body, longest first (richest style refs)."""
     if not vault_root:
         return []
     try:
@@ -54,13 +75,17 @@ def _gather_vault_exemplars(vault_root: Optional[str]) -> List[Dict[str, str]]:
 
         notes = [n for n in scan_vault(vault_root) if not n.is_dm and (n.body or "").strip()]
         notes.sort(key=lambda n: len(n.body or ""), reverse=True)
-        return [
-            {"source": "vault", "title": n.title, "text": (n.body or "")[:_VAULT_EXEMPLAR_CHARS]}
-            for n in notes[:_VAULT_EXEMPLARS]
-        ]
+        return notes
     except Exception as e:
-        logger.info("style learn: vault exemplar gather failed: %s", e)
+        logger.info("style learn: vault scan failed: %s", e)
         return []
+
+
+def _vault_exemplars(notes: list, n: int) -> List[Dict[str, str]]:
+    return [
+        {"source": "vault", "title": nt.title, "text": (nt.body or "")[:_VAULT_EXEMPLAR_CHARS]}
+        for nt in notes[:max(0, n)]
+    ]
 
 
 async def learn_style_to_brain(
@@ -78,18 +103,21 @@ async def learn_style_to_brain(
     """
     from services.lorekeeper.style_corpus import distill_style_rules, get_style_exemplars
 
-    # External corpus (cached/network) off the event loop; plus house-style vault
-    # exemplars so the rules reflect all three sources.
-    exemplars: List[Dict[str, str]] = []
-    try:
-        exemplars += await asyncio.to_thread(get_style_exemplars, 2, 2)
-    except Exception as e:
-        logger.info("style learn: external corpus unavailable: %s", e)
-    exemplars += await asyncio.to_thread(_gather_vault_exemplars, vault_root)
+    # Scan the vault once; the source mix scales with its size so the style learns
+    # MORE from the vault and LESS from fandom/Wikipedia as the house voice matures.
+    vault_notes = await asyncio.to_thread(_scan_player_notes, vault_root)
+    n_vault, n_fandom, n_wiki = _source_mix(len(vault_notes))
+
+    exemplars: List[Dict[str, str]] = _vault_exemplars(vault_notes, n_vault)
+    if n_fandom or n_wiki:
+        try:
+            exemplars += await asyncio.to_thread(get_style_exemplars, n_fandom, n_wiki)
+        except Exception as e:
+            logger.info("style learn: external corpus unavailable: %s", e)
 
     rules = await distill_style_rules(llm, exemplars, max_rules=max_rules)
     if not rules:
-        return {"added": 0, "rules": []}
+        return {"added": 0, "rules": [], "sources": {"vault": len(vault_notes), "fandom": n_fandom, "wikipedia": n_wiki}}
 
     existing = memory_manager.load_all()
     mine = [e for e in existing if (e.get("owner") == owner or e.get("owner") is None)] if owner else existing
@@ -117,4 +145,8 @@ async def learn_style_to_brain(
             logger.debug("style learn: memory_added dispatch failed", exc_info=True)
         logger.info("Style→Brain: added %d style rules", added)
 
-    return {"added": added, "rules": rules}
+    return {
+        "added": added,
+        "rules": rules,
+        "sources": {"vault": len(vault_notes), "fandom": n_fandom, "wikipedia": n_wiki},
+    }

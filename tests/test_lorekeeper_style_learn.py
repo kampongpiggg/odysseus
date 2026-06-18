@@ -65,10 +65,21 @@ def test_style_rules_block_render_and_guard():
     assert "in-universe" in block
 
 
+def test_source_mix_shifts_to_vault_over_time():
+    small = style_learn._source_mix(2)
+    mid = style_learn._source_mix(40)
+    big = style_learn._source_mix(200)
+    # External (fandom + wiki) shrinks as the vault grows; vault exemplars grow.
+    assert (small[1] + small[2]) > (mid[1] + mid[2]) >= (big[1] + big[2])
+    assert big[1] == 0 and big[2] == 0    # mature vault: house style only
+    assert big[0] >= small[0]             # more vault exemplars over time
+
+
 def test_learn_style_to_brain_saves_scoped_style_memories(monkeypatch):
     monkeypatch.setattr(style_corpus, "get_style_exemplars",
                         lambda n_fandom=2, n_wikipedia=2: [{"source": "Wikipedia", "text": "encyclopedic prose"}])
-    monkeypatch.setattr(style_learn, "_gather_vault_exemplars", lambda root: [{"source": "vault", "text": "house prose"}])
+    # No vault notes → small-vault mix → external sources used.
+    monkeypatch.setattr(style_learn, "_scan_player_notes", lambda root: [])
 
     mem = _FakeMemory(entries=[{"id": "1", "text": "Stay neutral and past-tense.", "category": "style", "owner": "u"}])
     vec = _FakeVector()

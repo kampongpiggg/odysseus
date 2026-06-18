@@ -123,10 +123,11 @@ class LorekeeperService:
         prior_drafts = await asyncio.to_thread(self._load_prior_drafts, owner, entities, vault_root)
         plans = plan_edits(entities, wikimap, index, prior_drafts=prior_drafts)
 
-        # Style guidance: prefer the user's distilled house-style rules from the
-        # Brain (Learn Writing Style); only if none exist do we fall back to
-        # auto-fetched raw exemplars. Both are best-effort — a failure leaves the
-        # vault's own exemplars, so a run never depends on the network or the Brain.
+        # Style guidance: generation abides by the user's distilled house-style
+        # rules from the Brain (Learn Writing Style). Only if none exist does it
+        # reuse the raw corpus — and then CACHE-ONLY (allow_fetch=False): a run
+        # never pulls fresh articles from the web. Both are best-effort; a miss
+        # leaves the vault's own exemplars.
         style_rules: List[str] = []
         style_refs = []
         try:
@@ -137,7 +138,9 @@ class LorekeeperService:
         if not style_rules:
             try:
                 from services.lorekeeper.style_corpus import get_style_exemplars
-                style_refs = await asyncio.to_thread(get_style_exemplars)
+                style_refs = await asyncio.to_thread(
+                    lambda: get_style_exemplars(allow_fetch=False)
+                )
             except Exception as e:
                 logger.info("Lorekeeper: style corpus unavailable: %s", e)
 

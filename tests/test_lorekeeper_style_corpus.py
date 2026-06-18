@@ -56,6 +56,18 @@ def test_get_style_exemplars_degrades_to_empty(monkeypatch, tmp_path):
     assert style_corpus.get_style_exemplars() == []
 
 
+def test_get_style_exemplars_cache_only_never_fetches(monkeypatch, tmp_path):
+    """Generation uses allow_fetch=False: cache-only, never pulls fresh articles."""
+    monkeypatch.setattr(style_corpus, "_CACHE_PATH", str(tmp_path / "none.json"))
+
+    def boom(**k):
+        raise AssertionError("fetch_corpus must not be called in cache-only mode")
+
+    monkeypatch.setattr(style_corpus, "fetch_corpus", boom)
+    # Empty cache → returns [] without fetching.
+    assert style_corpus.get_style_exemplars(allow_fetch=False) == []
+
+
 def test_style_refs_block_is_labeled_and_guarded():
     assert _style_refs_block(None) == ""
     assert _style_refs_block([{"source": "Wikipedia", "text": ""}]) == ""

@@ -1482,11 +1482,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         _setStyleMsg(j.detail || `Failed (${r.status}). Check the vault path and LLM in Settings.`);
-      } else if ((j.added || 0) > 0) {
-        _setStyleMsg(`Learned ${j.added} new style rule${j.added === 1 ? '' : 's'}.`);
-        loadMemories();
       } else {
-        _setStyleMsg('No new style rules (already learned, or sources unavailable).');
+        const s = j.sources || {};
+        const mix = `vault ${s.vault || 0} · CR ${s.fandom || 0} · Wiki ${s.wikipedia || 0}`;
+        if ((j.added || 0) > 0) {
+          _setStyleMsg(`Learned ${j.added} new style rule${j.added === 1 ? '' : 's'} (from ${mix}).`);
+          loadMemories();
+        } else {
+          _setStyleMsg(`No new style rules (already learned, or sources unavailable). Mix: ${mix}.`);
+        }
       }
     } catch (_) {
       _setStyleMsg('Network error.');
