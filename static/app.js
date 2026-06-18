@@ -980,6 +980,9 @@ function initializeEventListeners() {
   // Expose so the notes close handler can call this without
   // needing to import app.js directly.
   window._restoreSidebarIfRouteCollapsed = _restoreSidebarIfRouteCollapsed;
+  // Exposed for the same reason — fullscreen-with-rail panels (Notes,
+  // Lorekeeper) collapse the sidebar to the rail on open without importing app.js.
+  window._collapseSidebarToRail = _collapseSidebarToRail;
   // Clear the marker the moment the sidebar becomes visible again (user
   // hamburger click, or our own _restoreSidebarIfRouteCollapsed call —
   // both endpoints are the same observable state change).

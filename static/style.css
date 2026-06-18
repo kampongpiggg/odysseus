@@ -33425,3 +33425,31 @@ body.theme-frosted .modal {
 }
 .lk-cancel-btn:disabled { opacity: 0.5; cursor: default; }
 .lk-ver { font-size: 0.62em; font-weight: 700; opacity: 0.6; vertical-align: middle; letter-spacing: 0.02em; }
+
+/* Wakanga the Lorekeeper — docked full-height workspace, not a floating popup.
+   The sidebar collapses to the icon rail on open (like Notes); the panel then
+   fills the area right of the rail, with no centered card and no backdrop. The
+   working column is capped + centered so recaps stay readable on wide screens. */
+#lorekeeper-modal { align-items: stretch; justify-content: stretch; }
+#lorekeeper-modal .lk-modal-content {
+  width: 100%; max-width: none;
+  height: 100%; max-height: 100%;
+  margin: 0; border-radius: 0;
+  box-shadow: none;            /* docked, not a floating card */
+  animation: none;             /* no pop-in for a full-bleed panel */
+  display: flex; flex-direction: column;
+}
+#lorekeeper-modal .lk-body {
+  flex: 1; min-height: 0;
+  width: 100%; max-width: 880px;
+  margin: 0 auto;
+}
+@media (min-width: 769px) {
+  #lorekeeper-modal {
+    left: calc(var(--icon-rail-w, 48px) + var(--sidebar-w, 0px));
+    width: calc(100% - (var(--icon-rail-w, 48px) + var(--sidebar-w, 0px)));
+    box-sizing: border-box;
+    transition: left 0.25s ease, width 0.25s ease;
+  }
+  #lorekeeper-modal .lk-modal-content { border-left: 1px solid var(--border); }
+}

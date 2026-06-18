@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import uuid
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable, Dict, List, Optional
@@ -25,11 +26,11 @@ from typing import Awaitable, Callable, Dict, List, Optional
 from services.lorekeeper.cleaner import clean_recap
 from services.lorekeeper.extract import ExtractedEntity, extract_entities
 from services.lorekeeper.generator import finalize_body, generate_draft
-from services.lorekeeper.planner import plan_edits
+from services.lorekeeper.planner import PriorDraft, plan_edits
 from services.vault.index import VaultIndex
 from services.vault.paths import get_vault_path, validate_vault_path
 from services.vault.wikimap import WikiMap
-from services.vault.writer import write_draft
+from services.vault.writer import append_to_draft, write_draft
 
 logger = logging.getLogger(__name__)
 
@@ -116,7 +117,11 @@ class LorekeeperService:
         if not entities:
             return RunResult(message="No article-worthy entities found in the recap.")
 
-        plans = plan_edits(entities, wikimap, index)
+        # Look up which entities already have an _inbox/ draft from earlier
+        # sessions, so repeated pastes accrete into the same file (existence-
+        # checked: a deleted/published draft falls back to a fresh write).
+        prior_drafts = await asyncio.to_thread(self._load_prior_drafts, owner, entities, vault_root)
+        plans = plan_edits(entities, wikimap, index, prior_drafts=prior_drafts)
 
         drafts: List[DraftResult] = []
         total = len(plans)
@@ -128,9 +133,16 @@ class LorekeeperService:
                     logger.warning("Lorekeeper: empty draft for %s, skipping", plan.entity.name)
                     continue
                 body = finalize_body(draft, wikimap)
-                vault_path = await asyncio.to_thread(
-                    write_draft, vault_root, draft.filename, body, draft.frontmatter
-                )
+                if plan.inbox_path and os.path.isfile(os.path.join(vault_root, plan.inbox_path)):
+                    # Accrete this session's section into the entity's existing draft.
+                    vault_path = await asyncio.to_thread(
+                        append_to_draft, vault_root, plan.inbox_path, body
+                    )
+                else:
+                    # First time for this entity (new seed, or first additions file).
+                    vault_path = await asyncio.to_thread(
+                        write_draft, vault_root, draft.filename, body, draft.frontmatter
+                    )
                 drafts.append(DraftResult(
                     title=draft.title,
                     mode=draft.mode,
@@ -140,7 +152,7 @@ class LorekeeperService:
                 ))
                 await asyncio.to_thread(
                     self._record_entity, owner, plan.entity,
-                    plan.target_path or vault_path, session_label,
+                    plan.target_path, vault_path, session_label,
                 )
             except Exception as e:
                 logger.error("Lorekeeper draft failed for %s: %s", plan.entity.name, e, exc_info=True)
@@ -181,8 +193,68 @@ class LorekeeperService:
         return names
 
     @staticmethod
-    def _record_entity(owner: str, entity: ExtractedEntity, vault_note_path: str, session_label: str) -> None:
-        """Upsert the entity↔note mapping; best-effort (never breaks a run)."""
+    def _load_prior_drafts(owner: str, entities: List[ExtractedEntity], vault_root: str) -> Dict[str, PriorDraft]:
+        """Map lowercased name/alias → :class:`PriorDraft` for entities in this
+        recap that already have an ``_inbox/`` draft (per the ``LoreEntity``
+        registry). Existence-checked, so a draft the user deleted or published is
+        ignored and the entity falls back to a fresh write. Best-effort: any
+        failure (incl. an unconfigured/mock DB) yields ``{}``."""
+        out: Dict[str, PriorDraft] = {}
+        try:
+            from core.database import LoreEntity, SessionLocal
+
+            wanted = {
+                (n or "").strip().lower()
+                for e in entities for n in (e.name, *e.aliases)
+                if (n or "").strip()
+            }
+            if not wanted:
+                return out
+
+            db = SessionLocal()
+            try:
+                rows = db.query(LoreEntity).filter(LoreEntity.owner == (owner or None)).all()
+            finally:
+                db.close()
+
+            for row in rows:
+                draft_path = getattr(row, "draft_path", None)
+                if not draft_path:
+                    continue
+                abs_path = os.path.join(vault_root, draft_path.replace("/", os.sep))
+                if not os.path.isfile(abs_path):
+                    continue  # stale pointer (deleted/published) → self-heal to new
+                keys = {(row.name or "").strip().lower()}
+                keys.update((a or "").strip().lower() for a in (row.aliases or []))
+                keys.discard("")
+                if not (keys & wanted):
+                    continue
+                try:
+                    with open(abs_path, encoding="utf-8") as fh:
+                        body = fh.read()
+                except OSError:
+                    continue
+                pd = PriorDraft(draft_path=draft_path, body=body, title=row.name or "")
+                for k in keys:
+                    out[k] = pd
+        except Exception as e:
+            logger.debug("Lorekeeper prior-draft load failed: %s", e)
+            return {}
+        return out
+
+    @staticmethod
+    def _record_entity(
+        owner: str,
+        entity: ExtractedEntity,
+        published_path: Optional[str],
+        draft_path: Optional[str],
+        session_label: str,
+    ) -> None:
+        """Upsert the entity registry; best-effort (never breaks a run).
+
+        ``published_path`` is the live vault note (may be ``None``); ``draft_path``
+        is the ``_inbox/`` file we accrete into. They are tracked separately so the
+        next paste can find the draft even once a published article exists."""
         from core.database import LoreEntity, SessionLocal
 
         db = SessionLocal()
@@ -203,8 +275,10 @@ class LorekeeperService:
                 row.entity_type = entity.entity_type
             if entity.aliases:
                 row.aliases = list(entity.aliases)
-            if vault_note_path:
-                row.vault_note_path = vault_note_path
+            if published_path:
+                row.vault_note_path = published_path
+            if draft_path:
+                row.draft_path = draft_path
             if session_label:
                 row.last_session = session_label
             db.commit()

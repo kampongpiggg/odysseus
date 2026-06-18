@@ -49,6 +49,39 @@ def test_malicious_filename_stays_inside_inbox(tmp_path):
     assert not os.path.exists(os.path.join(os.path.dirname(root), "etc"))
 
 
+def test_append_to_draft_accretes_section(tmp_path):
+    root = _vault(tmp_path)
+    rel = writer.write_draft(root, "Maelis", "Lead paragraph.", {"lorekeeper": True})
+    out = writer.append_to_draft(root, rel, "## Session 7\nUnmasked as the spymaster.")
+    assert out == rel  # same file, not a duplicate
+    text = open(os.path.join(root, rel), encoding="utf-8").read()
+    assert "Lead paragraph." in text                       # original kept
+    assert "## Session 7" in text and "spymaster" in text   # new section appended
+    # A second paste keeps growing the one file.
+    writer.append_to_draft(root, rel, "## Session 9\nLeft for the Sunken Vault.")
+    text = open(os.path.join(root, rel), encoding="utf-8").read()
+    assert text.count("## Session ") == 2
+
+
+def test_append_to_draft_refuses_outside_inbox(tmp_path):
+    import pytest
+    root = _vault(tmp_path)
+    note = tmp_path / "2. The World" / "People"
+    note.mkdir(parents=True)
+    (note / "Published.md").write_text("# Published\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        writer.append_to_draft(root, "2. The World/People/Published.md", "## Nope")
+    # Published note is untouched.
+    assert open(note / "Published.md", encoding="utf-8").read() == "# Published\n"
+
+
+def test_append_to_draft_refuses_missing_file(tmp_path):
+    import pytest
+    root = _vault(tmp_path)
+    with pytest.raises(ValueError):
+        writer.append_to_draft(root, "_inbox/Ghost.md", "## Nope")
+
+
 def test_format_wikilink_relative_from_inbox():
     link = writer.format_wikilink("2. The World/People/Vilde Amadeus.md", alias="Vilde", from_rel="_inbox/Draft.md")
     assert link == "[[../2. The World/People/Vilde Amadeus|Vilde]]"

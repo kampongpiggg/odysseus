@@ -193,6 +193,9 @@ export function openPanel() {
   const modal = $('lorekeeper-modal');
   if (!modal) return;
   _wireOnce();
+  // Dock as a full-height workspace with the icon rail as nav (like Notes),
+  // rather than floating a centered popup over the chat.
+  try { window._collapseSidebarToRail && window._collapseSidebarToRail(); } catch (_) {}
   modal.classList.remove('hidden');
   _open = true;
   _escHandler = (e) => { if (e.key === 'Escape') closePanel(); };
@@ -205,6 +208,8 @@ export function closePanel() {
   const modal = $('lorekeeper-modal');
   if (modal) modal.classList.add('hidden');
   _open = false;
+  // Re-expand the sidebar if we were the one who collapsed it on open.
+  try { window._restoreSidebarIfRouteCollapsed && window._restoreSidebarIfRouteCollapsed(); } catch (_) {}
   if (_escHandler) { document.removeEventListener('keydown', _escHandler); _escHandler = null; }
   if (_es) { _es.close(); _es = null; }
 }

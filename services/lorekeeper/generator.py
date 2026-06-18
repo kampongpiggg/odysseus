@@ -58,7 +58,14 @@ _SYSTEM = (
     "you never invent events, names, or relationships, and you never reveal "
     "DM-only secrets or out-of-character information; include only what the "
     "players would know in-world. You match the house style of the example "
-    "articles."
+    "articles.\n\n"
+    "Write strictly in-universe (diegetic): treat every event as established "
+    "historical fact within the world. NEVER reference the game or its framing — "
+    "no mention of sessions, recaps, campaigns, players, the party as 'players', "
+    "the DM, dice, or anything real-world or out-of-character. Forbidden phrasings "
+    "include 'in this session', 'this session', 'the recap', 'the players learned', "
+    "'it was noted', and any similar meta-narration. Describe what happened in the "
+    "world, not how the information was obtained."
 )
 
 # First level-2 heading in a body (used to record an append's target_section).
@@ -81,7 +88,7 @@ ALLOWED LINK LIST:
 _NEW_TMPL = """\
 Write a wiki article for **{name}** ({etype}).
 
-Use ONLY these facts (from the latest session recap):
+Use ONLY these facts:
 {summary}
 
 {link_rules}
@@ -101,21 +108,24 @@ is the title. Output Markdown only; this is a seed article to be expanded.
 {exemplars}"""
 
 _APPEND_TMPL = """\
-The article **{title}** already exists. Write ONLY the new material this session
-adds — do not restate what the article already covers.
+The article **{title}** already exists. Write ONLY new material not already
+covered — do not restate what the article already covers.
 
 Existing article (for context; do NOT repeat it):
 ---
 {existing}
 ---
 
-New facts from this session about {title}:
+New facts about {title}:
 {summary}
 
 {link_rules}
 Format:
-- Begin with a single `##` heading naming the development{session_hint}.
-- Then concise prose under it. Output Markdown only — just the new section.
+- Begin with a single `##` heading that names the in-world development, event, or
+  period being described (e.g. "The Siege of Ardent", "Later years") — never a
+  session number, a date of play, or any meta label.
+- Then concise prose under it, in the same in-universe encyclopedic voice. Output
+  Markdown only — just the new section.
 - Do NOT output YAML frontmatter or restate existing content."""
 
 
@@ -198,16 +208,16 @@ async def generate_draft(plan: EditPlan, llm: LLM, session_label: str = "") -> G
 
     if plan.mode == "append":
         title = plan.existing_title or entity.name
-        session_hint = f" (this is from {session_label})" if session_label else ""
         user = _APPEND_TMPL.format(
             title=title,
             existing=(plan.existing_body or "")[:4000],
             summary=entity.summary or "(no additional detail provided)",
             link_rules=link_rules,
-            session_hint=session_hint,
         )
+        # One stable accretion file per entity (no session suffix) so every
+        # later paste appends into the same file instead of spawning duplicates.
         stem = _safe_stem(title)
-        filename = f"{stem} — {session_label} addition" if session_label else f"{stem} — addition"
+        filename = f"{stem} — additions"
     else:
         title = entity.name
         user = _NEW_TMPL.format(

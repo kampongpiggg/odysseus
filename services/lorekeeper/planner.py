@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from services.lorekeeper.extract import ExtractedEntity
 from services.vault.scanner import Note
@@ -39,16 +39,28 @@ class RelatedNote:
 
 
 @dataclass
+class PriorDraft:
+    """A draft we already wrote into ``_inbox/`` for this entity in an earlier
+    session, looked up from the ``LoreEntity`` registry. Repeated pastes accrete
+    new sections into ``draft_path`` instead of spawning a duplicate."""
+
+    draft_path: str               # posix rel path inside _inbox/
+    body: str = ""                # current draft body (so the model won't repeat it)
+    title: str = ""               # the entity's canonical title
+
+
+@dataclass
 class EditPlan:
     """How to realise one entity as a vault edit."""
 
     entity: ExtractedEntity
     mode: str                              # "new" | "append"
     entity_type: str = ""                  # reconciled folder leaf (e.g. "People")
-    target_path: Optional[str] = None      # existing note rel_path when appending
+    target_path: Optional[str] = None      # PUBLISHED note rel_path when one exists (merge target)
     existing_title: str = ""
     existing_body: str = ""                # current article body (append context)
     dest_hint: str = ""                    # suggested folder for a new note
+    inbox_path: Optional[str] = None       # existing _inbox/ draft to accrete into (None = create it)
     related: List[RelatedNote] = field(default_factory=list)
     exemplars: List[str] = field(default_factory=list)
 
@@ -140,23 +152,61 @@ def _gather_exemplars(entity_type: str, wikimap, exclude: Optional[str]) -> List
     return out
 
 
-def plan_edits(entities: List[ExtractedEntity], wikimap, index=None) -> List[EditPlan]:
-    """Build an :class:`EditPlan` per entity from the vault's current state."""
+def _match_prior(entity: ExtractedEntity, prior_drafts: Optional[Dict[str, PriorDraft]]) -> Optional[PriorDraft]:
+    """Find this entity's existing inbox draft by canonical name, then aliases
+    (case-insensitive), so "Maelis" and "Lady Maelis" land in the same file."""
+    if not prior_drafts:
+        return None
+    for candidate in (entity.name, *entity.aliases):
+        hit = prior_drafts.get((candidate or "").strip().lower())
+        if hit:
+            return hit
+    return None
+
+
+def plan_edits(
+    entities: List[ExtractedEntity],
+    wikimap,
+    index=None,
+    prior_drafts: Optional[Dict[str, PriorDraft]] = None,
+) -> List[EditPlan]:
+    """Build an :class:`EditPlan` per entity from the vault's current state.
+
+    ``prior_drafts`` maps a lowercased name/alias to the :class:`PriorDraft` we
+    already wrote for that entity (from the ``LoreEntity`` registry, existence-
+    checked by the caller). When an entity has a published note OR a prior draft,
+    the plan is an *append* that accretes a new section; otherwise it's *new*.
+    A live published note (always a fresh vault scan) takes precedence over the
+    stored draft pointer, so publishing a draft self-heals on the next run.
+    """
     type_folders = _type_folders(wikimap)
     plans: List[EditPlan] = []
     for entity in entities:
         target_path = _resolve_existing(entity, wikimap)
         existing = wikimap.by_path.get(target_path) if target_path else None
+        prior = _match_prior(entity, prior_drafts)
         entity_type = _reconcile_type(entity, existing, type_folders)
+
+        if existing is not None:
+            # Published article exists → accrete additions (merge target = the note).
+            mode, existing_title, existing_body = "append", existing.title, (existing.body or "").strip()
+            inbox_path = prior.draft_path if prior else None
+        elif prior is not None:
+            # Only a prior inbox draft → extend that seed article in place.
+            mode, existing_title, existing_body = "append", (prior.title or entity.name), prior.body.strip()
+            inbox_path = prior.draft_path
+        else:
+            mode, existing_title, existing_body, inbox_path = "new", "", "", None
 
         plan = EditPlan(
             entity=entity,
-            mode="append" if existing is not None else "new",
+            mode=mode,
             entity_type=entity_type,
             target_path=target_path,
-            existing_title=existing.title if existing else "",
-            existing_body=(existing.body or "").strip() if existing else "",
-            dest_hint=("" if existing else type_folders.get(entity_type, "")),
+            existing_title=existing_title,
+            existing_body=existing_body,
+            dest_hint=("" if mode == "append" else type_folders.get(entity_type, "")),
+            inbox_path=inbox_path,
             related=_gather_related(entity, index, exclude=target_path),
             exemplars=_gather_exemplars(entity_type, wikimap, exclude=target_path),
         )

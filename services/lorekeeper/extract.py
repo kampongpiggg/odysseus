@@ -63,7 +63,7 @@ Return ONLY a JSON array (no prose, no code fences). Each element is an object:
     "name": "the entity's canonical name",
     "type": "one of: {types}",
     "aliases": ["other names or titles used for it", ...],
-    "summary": "2-5 sentences of the concrete facts this recap reveals about it"
+    "summary": "2-5 sentences of concrete facts about it, stated as in-world history"
   }}
 
 Type guidance:
@@ -76,6 +76,8 @@ Rules:
 - Skip the player characters themselves and purely generic things ("a guard").
 - Prefer the canonical name as the title; put nicknames/titles in aliases.
 - "summary" must be grounded in the recap only. Do not speculate or add lore.
+- Write "summary" in-universe: state facts as established history. Never reference
+  the session, the recap, the players, or any out-of-world framing.
 - If nothing is article-worthy, return [].
 {known}
 === SESSION RECAP ===

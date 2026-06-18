@@ -8,7 +8,7 @@ import pytest
 from services.lorekeeper.extract import ExtractedEntity, extract_entities
 from services.lorekeeper.generator import GeneratedDraft, finalize_body, generate_draft, rewrite_wikilinks
 from services.lorekeeper.jsonparse import parse_json_array
-from services.lorekeeper.planner import plan_edits
+from services.lorekeeper.planner import PriorDraft, plan_edits
 from services.lorekeeper.templates import infobox_for
 from services.vault.scanner import Note
 from services.vault.wikimap import WikiMap
@@ -98,6 +98,41 @@ def test_plan_new_uses_type_folder_hint_and_exemplars():
     assert plan.entity_type == "People"                       # remapped to existing folder leaf
     assert plan.dest_hint == "2. The World/People"
     assert plan.exemplars and "example article body" in plan.exemplars[0]
+
+
+def test_plan_accretes_into_prior_draft_when_no_published():
+    # Entity has no published note, but a prior _inbox draft exists → append into it.
+    wm = WikiMap()
+    ent = ExtractedEntity(name="Maelis", entity_type="People", summary="Unmasked.")
+    prior = {"maelis": PriorDraft(draft_path="_inbox/Maelis.md", body="Lead para.", title="Maelis")}
+    plan = plan_edits([ent], wm, index=None, prior_drafts=prior)[0]
+    assert plan.mode == "append"
+    assert plan.target_path is None                     # no published original yet
+    assert plan.inbox_path == "_inbox/Maelis.md"        # accrete into the seed
+    assert plan.existing_body == "Lead para."
+    assert plan.existing_title == "Maelis"
+
+
+def test_plan_prior_draft_matched_by_alias():
+    wm = WikiMap()
+    ent = ExtractedEntity(name="Lady Maelis", aliases=["Maelis"], entity_type="People", summary="x")
+    prior = {"maelis": PriorDraft(draft_path="_inbox/Maelis.md", body="b", title="Maelis")}
+    plan = plan_edits([ent], wm, index=None, prior_drafts=prior)[0]
+    assert plan.mode == "append" and plan.inbox_path == "_inbox/Maelis.md"
+
+
+def test_plan_published_note_takes_precedence_over_prior_draft():
+    # A live published note wins over the stored draft pointer; we still accrete
+    # into the existing additions file (inbox_path) but merge-target is the note.
+    wm = WikiMap()
+    _add_note(wm, "2. The World/People/Maelis.md", "Maelis", "People", body="Published body.")
+    ent = ExtractedEntity(name="Maelis", entity_type="People", summary="More.")
+    prior = {"maelis": PriorDraft(draft_path="_inbox/Maelis — additions.md", body="old adds", title="Maelis")}
+    plan = plan_edits([ent], wm, index=None, prior_drafts=prior)[0]
+    assert plan.mode == "append"
+    assert plan.target_path == "2. The World/People/Maelis.md"   # merge into the published note
+    assert plan.existing_body == "Published body."               # context = the live note
+    assert plan.inbox_path == "_inbox/Maelis — additions.md"     # keep one additions file
 
 
 def test_plan_excludes_dm_notes_from_exemplars():
@@ -201,6 +236,29 @@ def test_generate_append_draft_marks_target():
     assert draft.frontmatter["target"] == "Vilde"
     assert draft.frontmatter["target_section"] == "New development"  # parsed from body
     assert draft.frontmatter["appends_to"] == "2. The World/People/Vilde.md"
+
+
+def test_append_prompt_is_diegetic():
+    """The append prompt must not feed the model out-of-universe session framing
+    (root cause of articles emitting phrases like 'noted in this session')."""
+    wm = WikiMap()
+    _add_note(wm, "2. The World/People/Vilde.md", "Vilde", "People", body="An heir.")
+    ent = ExtractedEntity(name="Vilde", entity_type="People", summary="Did a thing.")
+    plan = plan_edits([ent], wm, index=None)[0]
+    captured = {}
+
+    async def capturing_llm(messages):
+        captured["system"] = messages[0]["content"]
+        captured["user"] = messages[-1]["content"]
+        return "## A development\nDetails."
+
+    _run(generate_draft(plan, capturing_llm, session_label="Session 47"))
+    # The play-session must never leak into the body-generation instructions.
+    assert "this session" not in captured["user"].lower()
+    assert "Session 47" not in captured["user"]
+    # The system prompt explicitly bans meta-narration.
+    assert "diegetic" in captured["system"].lower()
+    assert "in-universe" in captured["system"].lower()
 
 
 # --------------------------------------------------------------------------
