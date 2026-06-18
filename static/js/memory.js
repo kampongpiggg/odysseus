@@ -1418,6 +1418,54 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target.files[0]) handleImportFile(e.target.files[0]);
   });
 
+  // ── Learn from Vault: read the Obsidian vault into the Brain ──
+  const vaultIngestBtn = document.getElementById('memory-vault-ingest-btn');
+  const vaultIngestStatus = document.getElementById('memory-vault-ingest-status');
+  let _vaultIngestPoll = null;
+  const _setIngestMsg = (m) => { if (vaultIngestStatus) vaultIngestStatus.textContent = m || ''; };
+
+  function _pollVaultIngest() {
+    if (_vaultIngestPoll) clearInterval(_vaultIngestPoll);
+    _vaultIngestPoll = setInterval(async () => {
+      try {
+        const r = await fetch('/api/obsidian/brain/ingest/status', { credentials: 'same-origin' });
+        const s = await r.json();
+        if (s.status === 'running') {
+          _setIngestMsg(`Reading ${s.scanned || 0}/${s.total || '…'} notes — ${s.current || ''}`);
+        } else {
+          clearInterval(_vaultIngestPoll); _vaultIngestPoll = null;
+          if (vaultIngestBtn) vaultIngestBtn.disabled = false;
+          if (s.status === 'done') { _setIngestMsg(`Done — added ${s.added || 0} new facts from ${s.scanned || 0} notes.`); loadMemories(); }
+          else if (s.status === 'error') { _setIngestMsg('Error: ' + (s.error || 'failed')); }
+          else { _setIngestMsg(''); }
+        }
+      } catch (_) { /* transient — keep polling */ }
+    }, 1200);
+  }
+
+  async function startVaultIngest() {
+    if (!vaultIngestBtn || vaultIngestBtn.disabled) return;
+    vaultIngestBtn.disabled = true;
+    _setIngestMsg('Starting…');
+    try {
+      const r = await fetch('/api/obsidian/brain/ingest', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' }, body: '{}',
+      });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        _setIngestMsg(j.detail || `Failed (${r.status}). Set the vault path in Settings.`);
+        vaultIngestBtn.disabled = false;
+        return;
+      }
+      _pollVaultIngest();
+    } catch (_) {
+      _setIngestMsg('Network error.');
+      vaultIngestBtn.disabled = false;
+    }
+  }
+  if (vaultIngestBtn) vaultIngestBtn.addEventListener('click', startVaultIngest);
+
   window.addEventListener('memory-refresh', () => {
     loadMemories();
   });

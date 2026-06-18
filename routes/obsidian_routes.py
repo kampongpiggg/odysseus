@@ -14,14 +14,24 @@ import asyncio
 import logging
 
 from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
 
 from core.middleware import require_admin
 from src.auth_helpers import _auth_disabled, get_current_user
 
 logger = logging.getLogger(__name__)
 
+# In-memory Vault→Brain ingest job per owner ("" for the no-auth owner). One run
+# at a time per owner; status is polled by the Brain UI.
+_INGEST_JOBS: dict = {}
 
-def setup_obsidian_routes() -> APIRouter:
+
+class BrainIngestRequest(BaseModel):
+    include_dm: bool = False
+    max_notes: int = 60
+
+
+def setup_obsidian_routes(memory_manager=None, memory_vector=None) -> APIRouter:
     router = APIRouter(prefix="/api/obsidian", tags=["obsidian"])
 
     def _require_user(request: Request) -> str:
@@ -65,5 +75,63 @@ def setup_obsidian_routes() -> APIRouter:
         # Scan + build off the event loop; a large vault walk is blocking I/O.
         graph = await asyncio.to_thread(build_graph, vault_path, include_dm)
         return graph
+
+    # ── Vault → Brain ingestion ──────────────────────────────────────────────
+
+    @router.post("/brain/ingest")
+    async def brain_ingest(req: BrainIngestRequest, request: Request):
+        """Kick off reading the vault into the Brain (durable in-world lore) as a
+        background job. One run per owner; poll ``/brain/ingest/status``."""
+        user = _require_user(request)
+        if memory_manager is None:
+            raise HTTPException(503, "Memory store unavailable")
+
+        from services.vault.paths import get_vault_path, validate_vault_path
+        vault_path = get_vault_path()
+        ok, reason = validate_vault_path(vault_path)
+        if not ok:
+            raise HTTPException(400, f"Vault not configured: {reason}")
+
+        if req.include_dm:
+            require_admin(request)  # DM-only notes are admin-only
+
+        existing = _INGEST_JOBS.get(user)
+        if existing and existing.get("status") == "running":
+            return {"status": "running", **existing}
+
+        from services.lorekeeper.service import make_llm
+        try:
+            llm = make_llm(owner=user)
+        except Exception as e:
+            raise HTTPException(400, str(e))
+
+        max_notes = max(1, min(int(req.max_notes or 60), 300))
+        state = {"status": "running", "scanned": 0, "total": 0, "current": "", "added": 0, "candidates": 0, "error": ""}
+        _INGEST_JOBS[user] = state
+
+        async def _run():
+            try:
+                from services.vault.brain_ingest import ingest_vault_to_brain
+
+                def _progress(i, total, title):
+                    state.update(scanned=i, total=total, current=title or "")
+
+                result = await ingest_vault_to_brain(
+                    vault_path, llm, memory_manager, memory_vector,
+                    owner=user, include_dm=req.include_dm, max_notes=max_notes,
+                    progress=_progress,
+                )
+                state.update(status="done", **result)
+            except Exception as e:
+                logger.error("Vault→Brain ingest failed: %s", e, exc_info=True)
+                state.update(status="error", error=str(e)[:300])
+
+        asyncio.create_task(_run())
+        return {"status": "running"}
+
+    @router.get("/brain/ingest/status")
+    async def brain_ingest_status(request: Request):
+        user = _require_user(request)
+        return _INGEST_JOBS.get(user) or {"status": "idle"}
 
     return router
