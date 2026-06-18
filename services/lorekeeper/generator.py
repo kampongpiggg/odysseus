@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Awaitable, Callable, Dict, List, Optional
 
 from services.lorekeeper.planner import EditPlan
@@ -46,10 +47,21 @@ class GeneratedDraft:
 
 _SYSTEM = (
     "You are a lore archivist writing player-facing articles for a Dungeons & "
-    "Dragons campaign wiki, in a neutral, encyclopedic (Wikipedia-like) voice. "
-    "You write only what the provided facts support — you never invent events, "
-    "names, or relationships. You match the house style of the example articles."
+    "Dragons campaign wiki, in a neutral, encyclopedic (Wikipedia-like) voice, "
+    "written in the past tense. You write only what the provided facts support — "
+    "you never invent events, names, or relationships, and you never reveal "
+    "DM-only secrets or out-of-character information; include only what the "
+    "players would know in-world. You match the house style of the example "
+    "articles."
 )
+
+# First level-2 heading in a body (used to record an append's target_section).
+_FIRST_H2 = re.compile(r"^##\s+(.+?)\s*$", re.MULTILINE)
+
+
+def _first_heading(body: str) -> str:
+    m = _FIRST_H2.search(body or "")
+    return m.group(1).strip() if m else ""
 
 _LINK_RULES = """\
 When you mention another entity that appears in this ALLOWED LINK LIST, wrap it in \
@@ -139,20 +151,31 @@ def rewrite_wikilinks(body: str, wikimap, from_rel: str) -> str:
     return _LINK_RE.sub(_sub, body or "")
 
 
-def _build_frontmatter(plan: EditPlan, session_label: str) -> Dict[str, object]:
-    lore: Dict[str, object] = {"source": "recap", "mode": plan.mode}
+def _build_frontmatter(plan: EditPlan, session_label: str, body: str) -> Dict[str, object]:
+    """Provenance frontmatter in the shape the design spec calls for: a top-level
+    ``lorekeeper`` flag, the generation date, and the draft's target (an existing
+    article name + section for appends, or ``NEW``)."""
+    fm: Dict[str, object] = {"lorekeeper": True, "generated": date.today().isoformat()}
     if session_label:
-        lore["session"] = session_label
-    if plan.entity_type:
-        lore["entity_type"] = plan.entity_type
-    if plan.mode == "append" and plan.target_path:
-        lore["appends_to"] = plan.target_path
-    elif plan.dest_hint:
-        lore["suggested_path"] = plan.dest_hint
+        fm["session"] = session_label
 
-    fm: Dict[str, object] = {"tags": ["lorekeeper/draft"], "lorekeeper": lore}
-    if plan.mode == "new" and plan.entity.aliases:
-        fm["aliases"] = list(plan.entity.aliases)
+    if plan.mode == "append":
+        fm["target"] = plan.existing_title or plan.entity.name
+        section = _first_heading(body)
+        if section:
+            fm["target_section"] = section
+        if plan.target_path:
+            fm["appends_to"] = plan.target_path
+    else:
+        fm["target"] = "NEW"
+        if plan.entity_type:
+            fm["entity_type"] = plan.entity_type
+        if plan.dest_hint:
+            fm["suggested_path"] = plan.dest_hint
+        if plan.entity.aliases:
+            fm["aliases"] = list(plan.entity.aliases)
+
+    fm["tags"] = ["lorekeeper/draft"]
     return fm
 
 
@@ -191,7 +214,7 @@ async def generate_draft(plan: EditPlan, llm: LLM, session_label: str = "") -> G
         title=title,
         filename=filename or "Untitled Draft",
         body=body,
-        frontmatter=_build_frontmatter(plan, session_label),
+        frontmatter=_build_frontmatter(plan, session_label, body),
         mode=plan.mode,
         entity_type=plan.entity_type,
         target_path=plan.target_path,

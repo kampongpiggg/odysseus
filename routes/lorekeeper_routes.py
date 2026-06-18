@@ -54,6 +54,31 @@ def setup_lorekeeper_routes(lorekeeper_handler) -> APIRouter:
             raise HTTPException(404, "No Lorekeeper job found")
         return entry
 
+    @router.get("/config")
+    async def lorekeeper_config(request: Request):
+        """Readiness for the UI: is the vault valid and an LLM resolvable?
+        Cheap — checks settings/endpoint config, does not call the model."""
+        user = _require_user(request)
+        from services.vault.paths import get_vault_path, validate_vault_path
+
+        vault_path = get_vault_path()
+        vault_ok, vault_reason = validate_vault_path(vault_path)
+
+        llm_ok, llm_reason = True, ""
+        try:
+            from services.lorekeeper.service import make_llm
+            make_llm(owner=user)
+        except Exception as e:
+            llm_ok, llm_reason = False, str(e)
+
+        return {
+            "vault_configured": vault_ok,
+            "vault_reason": vault_reason,
+            "vault_path": vault_path,
+            "llm_configured": llm_ok,
+            "llm_reason": llm_reason,
+        }
+
     @router.post("/run")
     async def lorekeeper_run(body: LorekeeperRunRequest, request: Request):
         user = _require_user(request)

@@ -138,9 +138,12 @@ def test_generate_new_draft_frontmatter():
     draft = _run(generate_draft(plan, _stub_llm("Vilde is an NPC."), session_label="Session 47"))
     assert draft.mode == "new"
     assert draft.filename == "Vilde"
-    assert draft.frontmatter["tags"] == ["lorekeeper/draft"]
+    assert draft.frontmatter["lorekeeper"] is True
+    assert draft.frontmatter["target"] == "NEW"
+    assert draft.frontmatter["session"] == "Session 47"
     assert draft.frontmatter["aliases"] == ["The Heir"]
-    assert draft.frontmatter["lorekeeper"]["session"] == "Session 47"
+    assert draft.frontmatter["tags"] == ["lorekeeper/draft"]
+    assert draft.frontmatter["generated"]  # generation date stamped
 
 
 def test_generate_append_draft_marks_target():
@@ -153,7 +156,10 @@ def test_generate_append_draft_marks_target():
     assert draft.mode == "append"
     assert draft.target_path == "2. The World/People/Vilde.md"
     assert "addition" in draft.filename
-    assert draft.frontmatter["lorekeeper"]["appends_to"] == "2. The World/People/Vilde.md"
+    assert draft.frontmatter["lorekeeper"] is True
+    assert draft.frontmatter["target"] == "Vilde"
+    assert draft.frontmatter["target_section"] == "New development"  # parsed from body
+    assert draft.frontmatter["appends_to"] == "2. The World/People/Vilde.md"
 
 
 # --------------------------------------------------------------------------
