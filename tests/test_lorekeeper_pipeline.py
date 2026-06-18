@@ -6,9 +6,10 @@ import os
 import pytest
 
 from services.lorekeeper.extract import ExtractedEntity, extract_entities
-from services.lorekeeper.generator import generate_draft, rewrite_wikilinks
+from services.lorekeeper.generator import GeneratedDraft, finalize_body, generate_draft, rewrite_wikilinks
 from services.lorekeeper.jsonparse import parse_json_array
 from services.lorekeeper.planner import plan_edits
+from services.lorekeeper.templates import infobox_for
 from services.vault.scanner import Note
 from services.vault.wikimap import WikiMap
 
@@ -146,6 +147,46 @@ def test_generate_new_draft_frontmatter():
     assert draft.frontmatter["generated"]  # generation date stamped
 
 
+def test_infobox_templates_per_type():
+    # Each vault type has a distinctive infobox section.
+    assert "Basic Information" in infobox_for("People")
+    assert "Commerce" in infobox_for("Nations")
+    assert "Belligerents" in infobox_for("History")
+    assert "General Information" in infobox_for("Others")
+    assert infobox_for("people").startswith("> [!infobox]")     # case-insensitive
+    assert infobox_for("Unknownish") == infobox_for("Others")   # fallback
+    assert infobox_for("") is None
+
+
+def test_new_article_prompt_includes_infobox():
+    wm = WikiMap()
+    _add_note(wm, "2. The World/People/Existing.md", "Existing", "People", body="x")
+    ent = ExtractedEntity(name="New Person", entity_type="People", summary="Appeared.")
+    plan = plan_edits([ent], wm, index=None)[0]
+    captured = {}
+
+    async def capturing_llm(messages):
+        captured["user"] = messages[-1]["content"]
+        return "New Person is an NPC."
+
+    _run(generate_draft(plan, capturing_llm))
+    assert "[!infobox]" in captured["user"]                     # template injected
+    assert "Basic Information" in captured["user"]              # the People variant
+
+
+def test_finalize_links_relative_to_destination():
+    wm = WikiMap()
+    _add_note(wm, "2. The World/Locations/Port.md", "Port", "Locations")
+    # A NEW People article destined for 2. The World/People/.
+    draft = GeneratedDraft(
+        title="Hero", filename="Hero", body="Met at [[Port]].",
+        mode="new", entity_type="People", dest_hint="2. The World/People",
+    )
+    out = finalize_body(draft, wm)
+    # Relative to the People folder, not _inbox: People -> Locations is ../Locations.
+    assert "[[../Locations/Port|Port]]" in out
+
+
 def test_generate_append_draft_marks_target():
     wm = WikiMap()
     _add_note(wm, "2. The World/People/Vilde.md", "Vilde", "People", body="An heir.")
@@ -203,8 +244,9 @@ def test_service_run_writes_draft(tmp_path):
     content = open(written, encoding="utf-8").read()
     assert "dg-publish: false" in content                     # never auto-publish
     assert "lorekeeper/draft" in content
-    # The known entity link was rewritten to relative-path-with-alias style.
-    assert "[[../2. The World/People/Existing NPC|Existing NPC]]" in content
+    # Links are rewritten relative to the DESTINATION (2. The World/People/), not
+    # _inbox/, so they survive filing. Same folder as Existing NPC → bare leaf.
+    assert "[[Existing NPC|Existing NPC]]" in content
 
 
 def test_service_no_entities_returns_message(tmp_path):

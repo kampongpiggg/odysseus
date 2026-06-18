@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Awaitable, Callable, Dict, List
+from typing import Awaitable, Callable, Dict, List, Optional
 
 from services.lorekeeper.jsonparse import parse_json_array
 
@@ -22,17 +22,16 @@ logger = logging.getLogger(__name__)
 
 LLM = Callable[[List[Dict[str, str]]], Awaitable[str]]
 
-# Recommended type vocabulary, aligned with the vault's typed subfolders. The
-# model is asked to prefer these but may coin another; the planner reconciles a
-# coined type against the folders that actually exist.
+# Type vocabulary = the vault's actual ``2. The World`` subfolders, so extracted
+# types line up 1:1 with where articles live (and with the infobox templates).
+# The planner still reconciles a coined type against folders that exist.
 ENTITY_TYPES = (
     "People",
     "Locations",
     "Nations",
     "Organisations",
-    "Items",
-    "Events",
-    "Creatures",
+    "History",
+    "Others",
 )
 
 
@@ -67,14 +66,26 @@ Return ONLY a JSON array (no prose, no code fences). Each element is an object:
     "summary": "2-5 sentences of the concrete facts this recap reveals about it"
   }}
 
+Type guidance:
+- People = named individuals (NPCs). Locations = settlements/places. Nations =
+  countries/realms. Organisations = factions/guilds/councils.
+- History = battles, wars, treaties, and other significant events.
+- Others = creatures/monsters, items, and anything that fits none of the above.
+
 Rules:
 - Skip the player characters themselves and purely generic things ("a guard").
 - Prefer the canonical name as the title; put nicknames/titles in aliases.
 - "summary" must be grounded in the recap only. Do not speculate or add lore.
 - If nothing is article-worthy, return [].
-
+{known}
 === SESSION RECAP ===
 {recap}
+"""
+
+_KNOWN_BLOCK = """
+These articles already exist in the wiki. If the recap refers to any of them,
+use the EXACT name below as "name" so it maps to the existing article:
+{names}
 """
 
 
@@ -101,8 +112,14 @@ def _coerce_entity(raw: object) -> ExtractedEntity | None:
     )
 
 
-async def extract_entities(recap_md: str, llm: LLM) -> List[ExtractedEntity]:
+async def extract_entities(
+    recap_md: str, llm: LLM, known_names: Optional[List[str]] = None
+) -> List[ExtractedEntity]:
     """Extract article-worthy entities from a cleaned recap.
+
+    ``known_names`` is an optional list of existing article names/aliases; passing
+    it nudges the model to canonicalize entities to names the vault already uses,
+    improving append-vs-new resolution and linking.
 
     Returns ``[]`` (never raises) when the recap is empty or the model reply
     can't be parsed, so the pipeline degrades to "nothing to draft".
@@ -110,7 +127,16 @@ async def extract_entities(recap_md: str, llm: LLM) -> List[ExtractedEntity]:
     if not recap_md or not recap_md.strip():
         return []
 
-    prompt = _INSTRUCTIONS.format(types=", ".join(ENTITY_TYPES), recap=recap_md.strip())
+    known_block = ""
+    if known_names:
+        # Cap so a large vault doesn't blow the context window of a small model.
+        capped = [n for n in known_names if n][:80]
+        if capped:
+            known_block = _KNOWN_BLOCK.format(names="\n".join(f"- {n}" for n in capped))
+
+    prompt = _INSTRUCTIONS.format(
+        types=", ".join(ENTITY_TYPES), recap=recap_md.strip(), known=known_block
+    )
     messages = [
         {"role": "system", "content": _SYSTEM},
         {"role": "user", "content": prompt},

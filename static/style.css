@@ -33424,3 +33424,4 @@ body.theme-frosted .modal {
   font: inherit; font-size: 0.82rem; cursor: pointer;
 }
 .lk-cancel-btn:disabled { opacity: 0.5; cursor: default; }
+.lk-ver { font-size: 0.62em; font-weight: 700; opacity: 0.6; vertical-align: middle; letter-spacing: 0.02em; }

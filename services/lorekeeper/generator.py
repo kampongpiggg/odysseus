@@ -6,10 +6,14 @@ Stage 3 of the Lorekeeper pipeline: turn an :class:`EditPlan` into a draft. For 
 writes just the new section the session adds. The model is injected as an async
 ``llm(messages) -> str``.
 
+New articles also get the vault's per-type ``> [!infobox]`` skeleton (see
+``templates.py``) so drafts match the wiki's house layout.
+
 The model emits bare ``[[Name]]`` links; :func:`rewrite_wikilinks` rewrites the
 ones that resolve to a real note into the vault's relative-path-with-alias house
-style, computed for a draft sitting in ``_inbox/``. Unresolved ``[[Name]]`` links
-are left intact — Obsidian still resolves them by title once the article lands.
+style, computed for the article's *destination* folder (not ``_inbox/``) so the
+links survive being filed/merged. Unresolved ``[[Name]]`` links are left intact —
+Obsidian still resolves them by title once the article lands.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from datetime import date
 from typing import Awaitable, Callable, Dict, List, Optional
 
 from services.lorekeeper.planner import EditPlan
+from services.lorekeeper.templates import infobox_for
 from services.vault.paths import INBOX_DIRNAME
 from services.vault.writer import format_wikilink
 
@@ -43,6 +48,7 @@ class GeneratedDraft:
     mode: str = "new"
     entity_type: str = ""
     target_path: Optional[str] = None     # the article an append extends
+    dest_hint: str = ""                   # intended folder for a new article
 
 
 _SYSTEM = (
@@ -79,12 +85,18 @@ Use ONLY these facts (from the latest session recap):
 {summary}
 
 {link_rules}
-Format:
-- Start with a one or two sentence lead paragraph defining what {name} is.
-- Then add `##` sections only where the facts support them.
-- Do NOT output YAML frontmatter, and do NOT repeat the title as an H1 — the
-  filename is the title.
-- Output Markdown only. Keep it concise; this is a seed article to be expanded.
+Produce the article in this EXACT order:
+1. (Optional) If the recap has a memorable in-world quote about {name}, an epigraph:
+   `> [!abstract]+ Quote` then a line `> *"..."* - **Speaker**`. Omit entirely if
+   there is no fitting quote — do not invent one.
+2. This infobox callout verbatim — keep every `> ` prefix and table pipe, fill ONLY
+   the cells the facts support, and leave the rest blank (keep the empty row):
+{infobox}
+3. A one or two sentence lead paragraph defining what {name} is.
+4. `##` sections only where the facts support them.
+
+Do NOT output YAML frontmatter and do NOT repeat the title as an H1 — the filename
+is the title. Output Markdown only; this is a seed article to be expanded.
 
 {exemplars}"""
 
@@ -203,6 +215,7 @@ async def generate_draft(plan: EditPlan, llm: LLM, session_label: str = "") -> G
             etype=plan.entity_type or "entity",
             summary=entity.summary or "(only the name is known so far)",
             link_rules=link_rules,
+            infobox=infobox_for(plan.entity_type or "Others"),
             exemplars=_exemplars_block(plan.exemplars),
         )
         filename = _safe_stem(entity.name)
@@ -218,14 +231,27 @@ async def generate_draft(plan: EditPlan, llm: LLM, session_label: str = "") -> G
         mode=plan.mode,
         entity_type=plan.entity_type,
         target_path=plan.target_path,
+        dest_hint=plan.dest_hint,
     )
 
 
-def finalize_body(draft: GeneratedDraft, wikimap) -> str:
-    """Rewrite the draft's wikilinks for its eventual ``_inbox/`` home.
+def _destination_rel(draft: GeneratedDraft) -> str:
+    """Where the draft's content will actually *live* — what its relative links
+    must be computed against so they survive the move out of ``_inbox/``.
 
-    All drafts share the ``_inbox/`` directory, so the exact (collision-suffixed)
-    filename doesn't affect the relative links — only the directory does.
+    Append content is pasted into the existing article, so links are relative to
+    that article's folder; a new article is relative to its intended type folder
+    (``dest_hint``). Falls back to ``_inbox/`` only when there's no known home.
     """
-    from_rel = f"{INBOX_DIRNAME}/{draft.filename}.md"
-    return rewrite_wikilinks(draft.body, wikimap, from_rel)
+    if draft.mode == "append" and draft.target_path:
+        return draft.target_path
+    if draft.dest_hint:
+        return f"{draft.dest_hint}/{draft.filename}.md"
+    return f"{INBOX_DIRNAME}/{draft.filename}.md"
+
+
+def finalize_body(draft: GeneratedDraft, wikimap) -> str:
+    """Rewrite the draft's wikilinks relative to where the content will end up
+    (the existing article for appends, the type folder for new articles), so they
+    don't break when the draft is filed out of ``_inbox/``."""
+    return rewrite_wikilinks(draft.body, wikimap, _destination_rel(draft))

@@ -104,14 +104,17 @@ class LorekeeperService:
         if not recap.strip():
             return RunResult(message="Recap was empty after cleaning.")
 
-        _emit("extracting", "Identifying entities")
-        entities: List[ExtractedEntity] = await extract_entities(recap, self.llm)
-        if not entities:
-            return RunResult(message="No article-worthy entities found in the recap.")
-
+        # Study the vault first, so extraction can canonicalize entities against
+        # the names that already exist (better append-vs-new + linking).
         _emit("studying", "Studying the vault")
         wikimap, index = await asyncio.to_thread(self._load_vault, vault_root)
         note_count = len(wikimap.by_path)
+        known_names = self._known_names(wikimap)
+
+        _emit("extracting", "Identifying entities")
+        entities: List[ExtractedEntity] = await extract_entities(recap, self.llm, known_names)
+        if not entities:
+            return RunResult(message="No article-worthy entities found in the recap.")
 
         plans = plan_edits(entities, wikimap, index)
 
@@ -160,6 +163,22 @@ class LorekeeperService:
         wikimap = WikiMap.build(vault_root)
         index = VaultIndex()  # unhealthy (no-op) if Chroma is unreachable
         return wikimap, index
+
+    @staticmethod
+    def _known_names(wikimap) -> List[str]:
+        """Existing player-facing article titles + aliases, for the extractor's
+        canonicalization hint. DM-only notes are excluded so they never leak."""
+        names: List[str] = []
+        seen: set = set()
+        for note in wikimap.by_path.values():
+            if note.is_dm:
+                continue
+            for candidate in (note.title, *note.aliases):
+                key = (candidate or "").strip().lower()
+                if key and key not in seen:
+                    seen.add(key)
+                    names.append(candidate.strip())
+        return names
 
     @staticmethod
     def _record_entity(owner: str, entity: ExtractedEntity, vault_note_path: str, session_label: str) -> None:
