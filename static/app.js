@@ -26,6 +26,7 @@ import tasksModule from './js/tasks.js';
 import calendarModule from './js/calendar.js';
 import notesModule from './js/notes.js';
 import lorekeeperModule from './js/lorekeeper.js';
+import atelierModule from './js/atelier.js';
 import adminModule from './js/admin.js';
 import settingsModule from './js/settings.js';
 // Eagerly bind unified minimize/restore behavior across all tool modals.
@@ -925,6 +926,13 @@ function initializeEventListeners() {
       if (lorekeeperModule) lorekeeperModule.togglePanel();
     });
   }
+  // Atelier tool button
+  const toolAtelierBtn = el('tool-atelier-btn');
+  if (toolAtelierBtn) {
+    toolAtelierBtn.addEventListener('click', () => {
+      if (atelierModule) atelierModule.togglePanel();
+    });
+  }
   // Refresh notes due-reminder badge on load and every 5 minutes
   if (notesModule && notesModule.refreshDueBadge) {
     notesModule.refreshDueBadge();
@@ -1024,6 +1032,7 @@ function initializeEventListeners() {
     '/gallery':  () => document.getElementById('tool-gallery-btn')?.click(),
     '/tasks':    () => document.getElementById('tool-tasks-btn')?.click(),
     '/lorekeeper': () => document.getElementById('tool-lorekeeper-btn')?.click(),
+    '/atelier':  () => document.getElementById('tool-atelier-btn')?.click(),
     '/library':  () => sessionModule && sessionModule.openLibrary && sessionModule.openLibrary(),
   };
   const _opener = _routeOpen[urlPath];
@@ -3466,6 +3475,7 @@ function startOdysseusApp() {
     'rail-compare':   'tool-compare-btn',
     'rail-research':  'tool-research-btn',
     'rail-lorekeeper': 'tool-lorekeeper-btn',
+    'rail-atelier':   'tool-atelier-btn',
     'rail-cookbook':   'tool-cookbook-btn',
     'rail-archive':   'tool-library-btn',
     'rail-gallery':   'tool-gallery-btn',

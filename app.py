@@ -790,6 +790,12 @@ async def serve_lorekeeper(request: Request):
     Lorekeeper modal based on window.location.pathname."""
     return await serve_index(request)
 
+@app.get("/atelier")
+async def serve_atelier(request: Request):
+    """Deep-link to the Atelier panel — serves the SPA; the JS auto-opens the
+    Atelier modal based on window.location.pathname."""
+    return await serve_index(request)
+
 @app.get("/login")
 async def serve_login(request: Request):
     return _serve_html_with_nonce(request, abs_join(BASE_DIR, "static/login.html"))
