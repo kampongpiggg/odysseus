@@ -559,6 +559,10 @@ from routes.lorekeeper_routes import setup_lorekeeper_routes
 lorekeeper_handler = LorekeeperHandler()
 app.include_router(setup_lorekeeper_routes(lorekeeper_handler))
 
+# Atelier (D&D refactor — character bible + prompt compiler; image serving is later)
+from routes.atelier_routes import setup_atelier_routes
+app.include_router(setup_atelier_routes())
+
 # Obsidian vault (Library's window onto the campaign wiki — link graph + Brain ingest)
 from routes.obsidian_routes import setup_obsidian_routes
 app.include_router(setup_obsidian_routes(memory_manager=memory_manager, memory_vector=memory_vector))

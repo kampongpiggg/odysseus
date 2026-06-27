@@ -685,6 +685,40 @@ class LoreEntity(Base):
     )
 
 
+class Character(Base):
+    """Atelier's "character bible" (D&D refactor, Phase 2).
+
+    A persistent, structured appearance record for a player character / recurring
+    NPC, so the prompt compiler can turn a loose request ("Karlach charging into
+    battle") into a full image prompt that keeps the character on-model across
+    generations. Identity lives here in descriptors, not baked into LoRA weights.
+
+    ``descriptors`` is a free-form dict with conventional keys (face, hair, build,
+    palette, gear, marks); ``personality`` is a keyword list; ``evolution_log`` is
+    an ordered list of ``{"date", "note"}`` entries recording dated appearance
+    changes ("gained facial scar, Session 41"). All best-effort JSON so the schema
+    can grow without migrations.
+    """
+    __tablename__ = "characters"
+
+    id = Column(String, primary_key=True, index=True)
+    owner = Column(String, nullable=True, index=True)
+    name = Column(String, nullable=False, index=True)
+    race = Column(String, default="")
+    char_class = Column(String, default="")           # "class" is reserved; column stays char_class
+    descriptors = Column(JSON, default=dict)           # {face, hair, build, palette, gear, marks, ...}
+    personality = Column(JSON, default=list)           # list of keyword strings
+    evolution_log = Column(JSON, default=list)         # [{"date": "Session 41", "note": "gained facial scar"}]
+    ref_album_id = Column(String, nullable=True)       # Gallery album of reference images
+    negative_prompt = Column(Text, default="")         # per-character negative-prompt notes
+    created_at = Column(DateTime, default=utcnow_naive)
+    updated_at = Column(DateTime, default=utcnow_naive, onupdate=utcnow_naive)
+
+    __table_args__ = (
+        Index('ix_characters_owner_name', 'owner', 'name'),
+    )
+
+
 def _migrate_add_last_message_at_column():
     """Add last_message_at to sessions + backfill from the latest message
     timestamp per session (fallback to last_accessed / created_at when a
