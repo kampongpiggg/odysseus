@@ -61,6 +61,14 @@ class CompileRequest(BaseModel):
     extra_negative: str = Field(default="", max_length=1000)
 
 
+class GenerateForCharacterRequest(BaseModel):
+    scene: str = Field(default="", max_length=1000)
+    extra_negative: str = Field(default="", max_length=1000)
+    width: Optional[int] = Field(default=None, ge=256, le=1536)
+    height: Optional[int] = Field(default=None, ge=256, le=1536)
+    seed: Optional[int] = Field(default=None, ge=-1)
+
+
 def setup_atelier_routes(bible_store=None) -> APIRouter:
     from services.atelier.bible import BibleStore
 
@@ -210,6 +218,51 @@ def setup_atelier_routes(bible_store=None) -> APIRouter:
 
         result = compile_prompt(char, scene=body.scene, extra_negative=body.extra_negative)
         return {"character": {"id": char["id"], "name": char["name"]}, **result}
+
+    @router.post("/characters/{char_id}/generate")
+    async def generate_for_character(char_id: str, body: GenerateForCharacterRequest, request: Request):
+        """Compile the character's bible into a prompt and render it via the
+        image backend, filing the result into a per-character Gallery album."""
+        user = _require_user(request)
+        _validate_char_id(char_id)
+        from src.atelier import compile_prompt
+        from src.settings import get_setting
+
+        if not get_setting("image_gen_enabled", True):
+            raise HTTPException(403, "Image generation is disabled by the administrator.")
+
+        char = store.get(user, char_id)
+        if char is None:
+            raise HTTPException(404, "Character not found")
+
+        compiled = compile_prompt(char, scene=body.scene, extra_negative=body.extra_negative)
+
+        from services.imagegen.service import ImageGenService, ensure_album
+        album_id = ensure_album(user, f"Atelier — {char['name']}")
+        overrides = {}
+        for key in ("width", "height", "seed"):
+            val = getattr(body, key)
+            if val is not None:
+                overrides[key] = val
+        try:
+            images = await ImageGenService().generate(
+                compiled["prompt"], compiled["negative_prompt"],
+                owner=user, album_id=album_id, overrides=overrides,
+            )
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        except TimeoutError as e:
+            raise HTTPException(504, str(e))
+        except Exception as e:
+            logger.error("Atelier generate failed for %s: %s", char_id, e, exc_info=True)
+            raise HTTPException(502, f"Image generation failed: {e}")
+
+        return {
+            "character": {"id": char["id"], "name": char["name"]},
+            "prompt": compiled["prompt"],
+            "negative_prompt": compiled["negative_prompt"],
+            "images": images,
+        }
 
     @router.post("/reindex")
     async def reindex_characters(request: Request):

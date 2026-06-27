@@ -563,6 +563,10 @@ app.include_router(setup_lorekeeper_routes(lorekeeper_handler))
 from routes.atelier_routes import setup_atelier_routes
 app.include_router(setup_atelier_routes())
 
+# Atelier image serving (D&D refactor — ComfyUI/SDXL backend → Gallery)
+from routes.imagegen_routes import setup_imagegen_routes
+app.include_router(setup_imagegen_routes())
+
 # Obsidian vault (Library's window onto the campaign wiki — link graph + Brain ingest)
 from routes.obsidian_routes import setup_obsidian_routes
 app.include_router(setup_obsidian_routes(memory_manager=memory_manager, memory_vector=memory_vector))

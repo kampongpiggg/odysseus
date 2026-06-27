@@ -1422,8 +1422,12 @@
                 <label class="lk-label">Compile a prompt <span class="at-mini-inline">descriptors + scene → image prompt (no render yet)</span></label>
                 <textarea id="at-scene" class="lk-textarea at-scene" placeholder="Scene & action — e.g. charging across a snowy ridge, greataxe raised, dawn light"></textarea>
                 <input id="at-extra-neg" class="lk-input" placeholder="Extra negatives for this shot (optional)" />
-                <div class="at-actions"><button id="at-compile" class="lk-btn" type="button">Compile prompt</button></div>
+                <div class="at-actions">
+                  <button id="at-compile" class="lk-btn" type="button">Compile prompt</button>
+                  <button id="at-generate" class="lk-btn at-gen-btn" type="button">Generate image</button>
+                </div>
                 <div id="at-compile-out" class="at-compile-out hidden"></div>
+                <div id="at-image-out" class="at-image-out hidden"></div>
               </div>
             </div>
           </section>

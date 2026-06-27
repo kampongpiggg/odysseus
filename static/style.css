@@ -33524,6 +33524,13 @@ body.theme-frosted .modal {
 .at-copy:hover { border-color: var(--accent, var(--color-accent)); }
 .at-prompt-text { padding: 0.6rem 0.7rem; font-family: var(--mono, ui-monospace, Consolas, monospace); font-size: 0.82rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
 .at-prompt-text.neg { opacity: 0.8; }
+.at-gen-btn { background: transparent; color: var(--accent, var(--color-accent)); border: 1px solid var(--accent, var(--color-accent)); }
+.at-gen-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent, var(--color-accent)) 14%, transparent); }
+.at-image-out { margin-top: 0.9rem; display: flex; flex-wrap: wrap; gap: 0.8rem; }
+.at-gen-wait { display: flex; align-items: center; gap: 0.6rem; opacity: 0.8; font-size: 0.88rem; }
+.at-shot { margin: 0; max-width: 360px; }
+.at-shot img { width: 100%; border-radius: 8px; border: 1px solid var(--border); display: block; }
+.at-shot figcaption { font-size: 0.74rem; opacity: 0.6; margin-top: 0.3rem; font-family: var(--mono, ui-monospace, monospace); }
 .at-hint { opacity: 0.6; font-size: 0.82rem; }
 .at-err { color: var(--red); white-space: pre-wrap; }
 @media (max-width: 768px) {

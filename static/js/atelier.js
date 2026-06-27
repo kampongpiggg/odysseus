@@ -78,6 +78,7 @@ function newCharacter() {
   $('at-delete')?.classList.add('hidden');
   $('at-editor-title') && ($('at-editor-title').textContent = 'New character');
   setCompileOut(null);
+  setImageOut(null);
   setTimeout(() => $('at-name')?.focus(), 30);
 }
 
@@ -92,6 +93,7 @@ async function select(id) {
     $('at-delete')?.classList.remove('hidden');
     $('at-editor-title') && ($('at-editor-title').textContent = char.name);
     setCompileOut(null);
+  setImageOut(null);
   } catch (e) {
     setStatus(e.message, true);
   }
@@ -247,6 +249,41 @@ function setCompileOut(out) {
   box.querySelector('[data-target="negative"]')?.addEventListener('click', (ev) => _copyField(out.negative_prompt, ev.target));
 }
 
+async function generate() {
+  if (!_selectedId) { setStatus('Save the character before generating.', true); return; }
+  const scene = ($('at-scene')?.value || '').trim();
+  const extra = ($('at-extra-neg')?.value || '').trim();
+  const btn = $('at-generate');
+  if (btn) btn.disabled = true;
+  setImageOut({ loading: true });
+  try {
+    const out = await api('/characters/' + _selectedId + '/generate', {
+      method: 'POST', body: JSON.stringify({ scene, extra_negative: extra }),
+    });
+    setImageOut(out);
+  } catch (e) {
+    setImageOut({ error: e.message });
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function setImageOut(out) {
+  const box = $('at-image-out');
+  if (!box) return;
+  if (!out) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  box.classList.remove('hidden');
+  if (out.loading) { box.innerHTML = '<div class="at-gen-wait"><span class="lk-spinner"></span> Rendering… this can take a minute on local hardware.</div>'; return; }
+  if (out.error) { box.innerHTML = '<div class="at-err">✖ ' + esc(out.error) + '</div>'; return; }
+  const imgs = (out && out.images) || [];
+  if (!imgs.length) { box.innerHTML = '<div class="at-hint">No image returned.</div>'; return; }
+  box.innerHTML = imgs.map((im) => (
+    '<figure class="at-shot"><a href="' + esc(im.url) + '" target="_blank" rel="noopener">'
+    + '<img src="' + esc(im.url) + '" alt="Generated portrait" loading="lazy" /></a>'
+    + '<figcaption>seed ' + esc(im.seed) + ' · ' + esc(im.size || '') + (im.model ? ' · ' + esc(im.model) : '') + '</figcaption></figure>'
+  )).join('');
+}
+
 function setStatus(text, isErr) {
   const el = $('at-status');
   if (!el) return;
@@ -265,6 +302,7 @@ function _wireOnce() {
   $('at-delete')?.addEventListener('click', remove);
   $('at-evo-add')?.addEventListener('click', addEvolution);
   $('at-compile')?.addEventListener('click', compile);
+  $('at-generate')?.addEventListener('click', generate);
   $('close-atelier-modal')?.addEventListener('click', () => closePanel());
   modal.addEventListener('mousedown', (e) => { if (e.target === modal) closePanel(); });
 }
