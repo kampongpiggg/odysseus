@@ -559,6 +559,14 @@ from routes.lorekeeper_routes import setup_lorekeeper_routes
 lorekeeper_handler = LorekeeperHandler()
 app.include_router(setup_lorekeeper_routes(lorekeeper_handler))
 
+# Atelier (D&D refactor — character bible + prompt compiler; image serving is later)
+from routes.atelier_routes import setup_atelier_routes
+app.include_router(setup_atelier_routes())
+
+# Atelier image serving (D&D refactor — ComfyUI/SDXL backend → Gallery)
+from routes.imagegen_routes import setup_imagegen_routes
+app.include_router(setup_imagegen_routes())
+
 # Obsidian vault (Library's window onto the campaign wiki — link graph + Brain ingest)
 from routes.obsidian_routes import setup_obsidian_routes
 app.include_router(setup_obsidian_routes(memory_manager=memory_manager, memory_vector=memory_vector))
@@ -784,6 +792,12 @@ async def serve_backgrounds(request: Request):
 async def serve_lorekeeper(request: Request):
     """Deep-link to the Lorekeeper panel — serves the SPA; the JS auto-opens the
     Lorekeeper modal based on window.location.pathname."""
+    return await serve_index(request)
+
+@app.get("/atelier")
+async def serve_atelier(request: Request):
+    """Deep-link to the Atelier panel — serves the SPA; the JS auto-opens the
+    Atelier modal based on window.location.pathname."""
     return await serve_index(request)
 
 @app.get("/login")
